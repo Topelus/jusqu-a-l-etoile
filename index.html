@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jusqu’à l’étoile : un sapin de Noël à gravir</title>
+  <meta name="description" content="Tout petit au pied d’un sapin immense, tu montes de branche en branche et tu l’allumes, niveau par niveau, jusqu’à l’étoile.">
+  <meta name="theme-color" content="#04060e">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Jusqu’à l’étoile : un sapin de Noël à gravir">
+  <meta property="og:description" content="Monte de branche en branche, allume le sapin, découvre-le tout entier à la fin.">
+  <meta property="og:image" content="./partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./icone.svg" type="image/svg+xml">
+  <style>
+    html{background:#04060e}
+    #loader{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:1.6rem;background:#04060e;color:#f3dcae;font:500 1.15rem Grenze,Georgia,serif;transition:opacity .8s}
+    #loader i{width:12px;height:12px;border-radius:50%;background:#ffd98a;box-shadow:0 0 18px 6px #ff9d3c88,0 0 70px 24px #ff8a2a44;animation:pulse 1.6s ease-in-out infinite}
+    #loader.gone{opacity:0;pointer-events:none}
+    @keyframes pulse{50%{transform:scale(1.5);opacity:.65}}
+  </style>
+</head>
+<body>
+  <div id="loader" role="status"><i></i><span>La neige se pose sur les branches…</span></div>
+  <canvas id="scene" aria-label="Un sapin de Noël géant, vu de l’intérieur, que l’on gravit en faisant défiler la page" role="img"></canvas>
+  <main>
+    <section id="intro">
+      <h1>Jusqu’à l’étoile</h1>
+      <p>Tu es tout petit, au pied d’un sapin immense et éteint. Une petite lumière dort dans la neige. Avec elle, tu vas l’allumer.</p>
+      <button id="wake" class="btn gold" type="button">Réveiller la petite lumière</button>
+    </section>
+    <nav aria-label="Niveaux du sapin"><ol id="levels"></ol></nav>
+    <p id="hint" aria-live="polite"></p>
+    <div id="bar">
+      <button id="auto" class="btn" type="button" aria-pressed="false"><span>Monter tout seul</span></button>
+      <button id="summit" class="btn" type="button">Aller au sommet</button>
+    </div>
+    <button id="sound" class="btn round" type="button" aria-label="Activer le son" aria-pressed="false" data-on="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="w"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></g><path class="x" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
+    </button>
+    <section id="end" inert>
+      <h2>Joyeux Noël</h2>
+      <p>Ce sapin, c’est toi qui l’as allumé.</p>
+      <div class="row"><button id="offer-open" class="btn gold" type="button">Offrir cette montée</button><button id="down" class="btn" type="button">Redescendre</button></div>
+    </section>
+    <p id="live" class="sr" aria-live="polite"></p>
+  </main>
+  <dialog id="offer" aria-labelledby="offer-t">
+    <form id="offer-form">
+      <h2 id="offer-t">Offrir cette montée</h2>
+      <p>Les prénoms seront écrits sur l’étiquette du premier cadeau.</p>
+      <label>Pour <input name="pour" maxlength="22" autocomplete="off"></label>
+      <label>De la part de <input name="de" maxlength="22" autocomplete="off"></label>
+      <p id="offer-out" role="status"></p>
+      <div class="row"><button class="btn gold" type="submit">Créer le lien</button><button id="offer-close" class="btn" type="button">Fermer</button></div>
+    </form>
+  </dialog>
+  <section id="fallback" hidden>
+    <h1>Jusqu’à l’étoile</h1>
+    <p id="fallback-why"></p>
+    <p>En attendant, voici les vœux accrochés dans le sapin :</p>
+    <ul id="fallback-list"></ul>
+    <p class="big">Joyeux Noël</p>
+  </section>
+  <noscript><p style="position:fixed;inset:0;z-index:60;display:grid;place-content:center;background:#04060e;color:#f3dcae;padding:2rem;text-align:center;font:1.2rem Georgia,serif">Ce sapin a besoin de JavaScript pour s’allumer. Active-le puis recharge la page. Joyeux Noël !</p></noscript>
+  <div id="track" aria-hidden="true"></div>
+  <script>
+    // si le script principal ne se charge pas (réseau coupé, navigateur trop ancien), on le dit
+    function echec(){ var l=document.querySelector('#loader span'); if(l) l.innerHTML='Le sapin n’a pas pu se charger. Vérifie ta connexion, puis <a href="" style="color:#ffd98a">recharge la page</a>.' }
+    if(!('noModule' in document.createElement('script'))) echec();
+  </script>
+  <script type="module" src="/src/main.js" onerror="echec()"></script>
+</body>
+</html>
