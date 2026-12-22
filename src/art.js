@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 
-// Trois emblèmes des rois du Danxomè, dans l'esprit des tentures appliquées d'Abomey.
-export const ART = ['Le requin, emblème du roi Béhanzin', 'L’ananas, emblème du roi Agonglo', 'Le bateau, emblème du roi Agadja']
+// Quatre emblèmes des rois du Danxomè, dans l'esprit des tentures appliquées d'Abomey.
+export const ART = ['Le requin, emblème du roi Béhanzin', 'L’ananas, emblème du roi Agonglo', 'Le bateau, emblème du roi Agadja', 'Le lion, emblème du roi Glèlè']
 
 export function artAtlas() {
-  const W = 512, H = 320, c = document.createElement('canvas'); c.width = W * 3; c.height = H
+  const W = 512, H = 320, c = document.createElement('canvas'); c.width = W * 4; c.height = H
   const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round'
   const cell = (i, ground, a, b, draw) => {
     x.save(); x.translate(i * W, 0); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.fillStyle = ground; x.fillRect(0, 0, W, H)
@@ -37,6 +37,16 @@ export function artAtlas() {
     x.fillStyle = '#c23318'; for (const X of [190, 268, 340]) { x.beginPath(); x.moveTo(X, 52); x.lineTo(X + 36, 62); x.lineTo(X, 74); x.fill() }
     x.fillStyle = '#e7a52c'; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(170 + k * 44, 218, 9, 0, 7); x.fill() }
     x.strokeStyle = '#1c4f86'; x.lineWidth = 8; x.beginPath(); for (let k = 0; k <= 60; k++) { const X = 70 + k * 6.2, Y = 264 + Math.sin(k * 0.75) * 7; k ? x.lineTo(X, Y) : x.moveTo(X, Y) } x.stroke()
+  })
+  cell(3, '#8e1220', '#16315f', '#e7a52c', () => {
+    const L = '#f0b53a'
+    for (const X of [214, 262, 336, 380]) cloth(L, () => { x.moveTo(X, 186); x.lineTo(X + 30, 186); x.lineTo(X + 28, 262); x.lineTo(X - 10, 262); x.lineTo(X - 6, 250); x.lineTo(X + 4, 248) })
+    cloth(L, () => { x.moveTo(176, 140); x.quadraticCurveTo(300, 104, 398, 134); x.quadraticCurveTo(426, 170, 408, 206); x.quadraticCurveTo(300, 226, 200, 212) })
+    x.strokeStyle = L; x.lineWidth = 13; x.beginPath(); x.moveTo(404, 146); x.quadraticCurveTo(462, 130, 446, 74); x.stroke(); cloth('#16315f', () => { x.ellipse(446, 66, 15, 20, 0, 0, 7) })
+    cloth('#16315f', () => { for (let k = 0; k <= 28; k++) { const a = (k / 28) * 6.283, r = k % 2 ? 78 : 60; x.lineTo(166 + Math.cos(a) * r, 142 + Math.sin(a) * r) } })
+    cloth(L, () => { x.ellipse(160, 142, 46, 44, 0, 0, 7) })
+    x.fillStyle = '#fff3d2'; x.beginPath(); x.arc(148, 126, 10, 0, 7); x.fill(); x.fillStyle = '#0a0a12'; x.beginPath(); x.arc(146, 126, 5, 0, 7); x.fill()
+    x.fillStyle = '#8e1220'; x.beginPath(); x.moveTo(114, 150); x.lineTo(164, 152); x.lineTo(118, 176); x.fill(); x.fillStyle = '#fff3d2'; for (const k of [0, 1, 2]) { x.beginPath(); x.moveTo(120 + k * 13, 150); x.lineTo(130 + k * 13, 151); x.lineTo(125 + k * 13, 161); x.fill() }
   })
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter
   return t

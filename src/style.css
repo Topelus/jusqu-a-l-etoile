@@ -71,14 +71,15 @@ input { font: 500 1.2rem Grenze, serif; color: #2a0c08; background: #fdeccb; bor
 
 @media (max-width: 720px) {
   #bar { left: var(--m); right: var(--m) } #bar .btn { flex: 1; padding-inline: .5rem }
-  #hint { bottom: calc(var(--m) + env(safe-area-inset-bottom) + 58px); left: 0; right: 0; max-width: none; justify-content: center; text-align: center; padding: 0 1.2rem }
+  /* en haut, pour laisser voir les personnages sous le message */
+  #hint { bottom: auto; top: calc(var(--m) + env(safe-area-inset-top)); left: calc(var(--m) + env(safe-area-inset-left)); right: calc(var(--m) + 62px); max-width: none; align-items: flex-start }
   #intro { bottom: calc(var(--m) + env(safe-area-inset-bottom) + 70px); gap: 1rem }
   #levels { height: min(38vh, 300px); right: 2px; translate: 0 -62% }
   #levels .cur .lab { opacity: 0 } #levels .cur button:focus-visible .lab { opacity: 1 }
   #end { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4.4rem); translate: none; justify-items: center; text-align: center; gap: .6rem; max-width: none; padding: 0 1rem }
   #end h2 { font-size: clamp(3.8rem, 19vw, 6rem) }
   #end .row { position: fixed; left: var(--m); right: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } #end .btn { padding-inline: .4rem; font-size: 1.05rem; line-height: 1.05 }
-  .final #hint { left: 0; right: 0; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 118px) }
+  .final #hint { left: 0; right: 0; top: auto; justify-content: center; text-align: center; padding: 0 1.2rem; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 118px) }
   .has-wish #end { top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(3rem, 14vw, 4.6rem) } .has-wish #end > p { display: none }
 }
 @media (max-height: 480px) { #intro h1 { font-size: 3.4rem } #intro { gap: .7rem; bottom: 14px } #intro p { font-size: 1.05rem; max-width: 46ch } #levels { height: 56vh } #levels button { height: 30px } }

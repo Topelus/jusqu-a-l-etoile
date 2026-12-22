@@ -1,6 +1,8 @@
 # Jusqu'à l'étoile
 
-Un sapin de Noël à gravir, en 3D dans le navigateur. Tout petit au pied d'un sapin immense et éteint, on réveille une petite lumière et on monte de branche en branche. Chaque niveau franchi allume ses guirlandes. Le sapin n'apparaît en entier qu'à la fin : c'est celui qu'on a soi-même allumé.
+Un sapin de Noël à gravir, en 3D dans le navigateur, sur une histoire du Bénin. La lumière du sapin est gardée dans une jarre percée : elle fuit, et le sapin s'est éteint. On monte de branche en branche avec la jarre. À chaque niveau, quelqu'un pose sa main sur un trou. Le dernier trou attend la main du visiteur : l'étoile s'allume et le sapin apparaît enfin en entier.
+
+L'idée vient de la jarre trouée du roi Ghézo, dont chacun est invité à boucher un trou de ses doigts pour que l'eau ne se perde plus.
 
 **À voir ici : https://topelus.github.io/jusqu-a-l-etoile/**
 
@@ -8,18 +10,16 @@ Projet réalisé pour le Christmas Dev Challenge 2026.
 
 ## La montée
 
-1. **Les racines** : on réveille la petite lumière dans la neige, parmi les cadeaux.
-2. **Les grosses boules** : elles se balancent et tintent quand on les pousse.
-3. **Les guirlandes** : les ampoules s'allument quand on passe dessus.
-4. **Clochettes et sucres d'orge** : on joue « Vive le vent » en suivant la clochette qui brille.
-5. **Le givre** : on souffle la neige des branches.
-6. **L'étoile** : on l'allume, la caméra recule, tout le sapin apparaît.
+1. **Les racines** : l'enfant pose la première main, sur la terre rouge, parmi des cadeaux emballés en pagne.
+2. **Les grosses boules** : l'artisan d'Abomey. Quatre boules portent des emblèmes royaux, dans l'esprit des tentures appliquées : le requin de Béhanzin, l'ananas d'Agonglo, le bateau d'Agadja, le lion de Glèlè.
+3. **Les guirlandes** : le pêcheur de Ganvié, dans sa pirogue, entre les cauris et les fanions vert, jaune et rouge. Les ampoules s'allument quand on passe dessus.
+4. **Clochettes et gankogui** : le musicien. On joue « Vive le vent » en suivant la clochette qui brille. Un masque Guèlèdè veille dans les branches.
+5. **La cime** : l'Amazone, au clair de lune. Des lucioles s'envolent quand on frôle les branches.
+6. **L'étoile** : la main du visiteur. La caméra recule sur le sapin, un village, une lagune et ses maisons sur pilotis, des tata somba, un zémidjan qui passe et, au loin, la statue de l'Amazone de Cotonou.
 
-Un message de Noël attend à chaque niveau. Les interactions sont facultatives.
+Un message de Noël attend à chaque niveau. Les interactions sont facultatives : les mains se posent toutes seules au passage.
 
-**Ton vœu** : on peut confier son prénom et un vœu à la petite lumière. Elle les porte jusqu'en haut, puis les écrit en étoiles dans le ciel. Rien n'est envoyé ni enregistré. « Garder une photo » en fait une image à partager.
-
-**Clins d'œil au Bénin** : trois boules portent des emblèmes des rois du Danxomè, dans l'esprit des tentures d'Abomey (le requin de Béhanzin, l'ananas d'Agonglo, le bateau d'Agadja), et des maisons sur pilotis inspirées de Ganvié bordent la lagune au pied du sapin.
+**Ton vœu** : on peut glisser son prénom et un vœu dans la jarre. Elle les porte jusqu'en haut, puis ils s'écrivent en étoiles dans le ciel. Rien n'est envoyé ni enregistré. « Garder une photo » en fait une image à partager.
 
 **Commandes** : molette, doigt ou flèches du clavier. « Monter tout seul » fait la montée en 85 secondes environ, « Aller au sommet » y va directement. À la fin, on fait tourner le sapin en glissant, et « Offrir cette montée » crée un lien avec deux prénoms écrits sur l'étiquette du premier cadeau.
 
@@ -38,7 +38,7 @@ Le site compilé se trouve dans `dist/`. Pour que l'image de partage ait une adr
 - [Three.js](https://threejs.org) et Vite. Tous les décors sont générés par le code, sans modèle 3D ni photo importés.
 - Le feuillage compte de 7 000 rameaux sur un petit téléphone à plus de 12 000 sur ordinateur, en vraies aiguilles, avec quatre niveaux de détail et quatre appels de dessin. Chaque rameau est éclairé par les ampoules les plus proches.
 - La densité s'adapte à l'appareil, et la définition baisse d'elle-même si l'image ralentit (`?q=bas`, `moyen` ou `haut` pour forcer).
-- Le son est synthétisé avec Web Audio. « Douce nuit » (F. X. Gruber, 1818) et « Vive le vent » (J. Pierpont, 1857) sont dans le domaine public pour la musique.
+- Le son est synthétisé avec Web Audio. « Mon beau sapin » (traditionnel allemand), joué au balafon sur un motif de cloche ouest-africain, et « Vive le vent » (J. Pierpont, 1857) sont dans le domaine public pour la musique.
 - Mouvement réduit respecté, navigation au clavier, messages lus par les lecteurs d'écran, page de repli sans WebGL.
 
 Polices : Grenze et Grenze Gotisch (Omnibus-Type, licence OFL).

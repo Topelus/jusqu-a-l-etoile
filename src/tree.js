@@ -101,7 +101,7 @@ const foliageMat = () => material({
       alb = mix(alb, vec3(.05,.03,.018), step(tip,-.5));
       float occ = ao*mix(.35,1.,t)*(.72+.28*along);
       float sn = iC.w*smoothstep(-.1,.75,n.y+ (tint-.5)*.5)*step(-.5,tip);
-      alb = mix(alb, vec3(.46,.55,.7), sn*.94);
+      alb = mix(alb, vec3(.46,.3,.14), sn*.9);
       vec3 lit = baseLight(p,n,.55);
       int ia = int(mod(iC.x+.5,1024.)), ib = int(iC.x/1024.);
       vec3 pa = texelFetch(uBulbs, ivec2(ia,0),0).xyz, ca = texelFetch(uBulbs, ivec2(ia,1),0).xyz;
@@ -151,9 +151,9 @@ export function buildTree(tier, bulbs, keepouts) {
     by.set(R.range(-0.25, 0.25), 1, R.range(-0.25, 0.25))
     bx.crossVectors(by, bz).normalize(); by.crossVectors(bz, bx).normalize()
     m4.makeBasis(bx, by, bz); quat.setFromRotationMatrix(m4)
-    const frost = smooth(35, 52, p.y) * R.range(0.55, 1) + smooth(9, 4, p.y) * 0.25
-    const low = R() < 0.18 ? 0.35 : 0
-    S.push({ x: p.x, y: p.y, z: p.z, s: scale, qx: quat.x, qy: quat.y, qz: quat.z, qw: quat.w, ao, tint: R() * 0.98, snow: clamp(frost + low * smooth(0, 1, R())), hidden, cx: c.x, cy: c.y, cz: c.z, kick: 0 })
+    R() // garde la même suite de tirages, donc le même sapin
+    R()
+    S.push({ x: p.x, y: p.y, z: p.z, s: scale, qx: quat.x, qy: quat.y, qz: quat.z, qw: quat.w, ao, tint: R() * 0.98, snow: 0 * R(), hidden, cx: c.x, cy: c.y, cz: c.z, kick: 0 })
   }
 
   const V = (x, y, z) => new THREE.Vector3(x, y, z)

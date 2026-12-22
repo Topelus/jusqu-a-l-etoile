@@ -3,13 +3,13 @@ import { material } from './core.js'
 import { stations } from './path.js'
 
 export const TEXTS = [
-  'Tout commence en bas, avec une petite lumière et beaucoup d’envie.',
+  'Tout commence en bas, avec une jarre percée et une première main.',
   'Que ta maison soit pleine de rires et de gens que tu aimes.',
   'À ceux qui sont loin : ce soir, la même guirlande nous relie.',
   'Garde une place pour la musique, les gâteaux et les enfants.',
-  'Que la paix se pose sur toi, sans bruit, comme la neige.',
+  'Que la paix se pose sur toi, sans bruit, comme la lune sur la lagune.',
 ]
-export const FINAL_TEXT = 'Ce sapin, c’est toi qui l’as allumé.'
+export const FINAL_TEXT = 'Ce sapin, nous l’avons allumé ensemble.'
 
 const SERIF = '"Grenze Gotisch"'
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }
@@ -120,26 +120,23 @@ function ginger(r) {
   const e = new THREE.ExtrudeGeometry(rr(w - 0.1, h - 0.1, 0.36), { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 10 }); e.translate(0, 0, -0.2)
   return { mesh: new THREE.Mesh(planarUV(e, w, h), m), w, top: h / 2 }
 }
-// ---------- 5. plaque de givre ----------
-function ice(r) {
-  const W = 1200, H = 1040, [c, x] = canvas(W, H)
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#eef8ff'); g.addColorStop(0.5, '#bfdcf2'); g.addColorStop(1, '#8fbbe0')
-  x.fillStyle = g; x.fillRect(0, 0, W, H)
-  // fougères de givre depuis les bords
-  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const fern = (X, Y, a, L, d) => { if (d > 3 || L < 8) return; const X2 = X + Math.cos(a) * L, Y2 = Y + Math.sin(a) * L; x.strokeStyle = `rgba(255,255,255,${0.75 - d * 0.14})`; x.lineWidth = 5 - d * 1.3; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); for (let i = 1; i < 7; i++) { const t = i / 7; for (const s of [-1, 1]) fern(X + (X2 - X) * t, Y + (Y2 - Y) * t, a + s * 0.95, L * 0.34 * (1 - t * 0.6), d + 1) } }
-  for (let i = 0; i < 30; i++) { const t = (i / 30) * 6.283, X = W / 2 + Math.cos(t) * W * 0.52, Y = H / 2 + Math.sin(t) * H * 0.52; fern(X, Y, t + Math.PI + (rnd() - 0.5) * 0.8, 120 + rnd() * 90, 0) }
-  const v = x.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 560); v.addColorStop(0, 'rgba(222,240,252,.95)'); v.addColorStop(0.7, 'rgba(214,236,250,.72)'); v.addColorStop(1, 'rgba(214,236,250,0)'); x.fillStyle = v; x.fillRect(0, 0, W, H)
-  fit(x, TEXTS[4], W / 2, H / 2 + 8, 830, 660, { max: 172, ink: (l, X, Y) => { x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText(l, X + 2, Y + 4); x.fillStyle = '#02102e'; x.fillText(l, X, Y) } })
-  const w = 3.1, h = 2.69, s = new THREE.Shape()
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, X = Math.cos(a) * w * 0.5, Y = Math.sin(a) * w * 0.5; i ? s.lineTo(X, Y) : s.moveTo(X, Y) }
-  const e = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 2 }); e.translate(0, 0, -0.17)
-  return { mesh: new THREE.Mesh(planarUV(e, w + 0.06, h + 0.06), mat(tex(c, r), { floor: 0.14, sheen: 0.4 })), w, top: h / 2 }
+// ---------- 5. calebasse pyrogravée, ronde comme la lune ----------
+function lune(r) {
+  const W = 1200, [c, x] = canvas(W, W), M = W / 2
+  const g = x.createRadialGradient(M - 90, M - 120, 80, M, M, M); g.addColorStop(0, '#f8e3b4'); g.addColorStop(0.65, '#e3b66e'); g.addColorStop(1, '#a8692c')
+  x.fillStyle = g; x.fillRect(0, 0, W, W); grain(x, W, W, 0.03, 16000)
+  x.strokeStyle = x.fillStyle = '#4a1f0a'; x.lineJoin = 'round'
+  for (const [R, l] of [[584, 8], [488, 6]]) { x.lineWidth = l; x.beginPath(); x.arc(M, M, R, 0, 7); x.stroke() }
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.2832, b = 6.2832 / 40, P = (R, q) => [M + Math.cos(q) * R, M + Math.sin(q) * R]; x.beginPath(); x.moveTo(...P(574, a)); x.lineTo(...P(574, a + b)); x.lineTo(...P(524, a + b / 2)); x.fill(); x.beginPath(); x.arc(...P(507, a), 6, 0, 7); x.fill() }
+  fit(x, TEXTS[4], M, M, 800, 700, { max: 168, ink: (l, X, Y) => { x.fillStyle = 'rgba(255,240,205,.7)'; x.fillText(l, X + 2, Y + 4); x.fillStyle = '#35120a'; x.fillText(l, X, Y) } })
+  const R = 1.52, prof = []; for (let i = 0; i <= 12; i++) { const a = (i / 12) * 1.0; prof.push(new THREE.Vector2(Math.max(0.001, (Math.sin(a) / Math.sin(1)) * R), (Math.cos(a) - Math.cos(1)) * 0.75)) }
+  const e = new THREE.LatheGeometry(prof, 56); e.rotateX(Math.PI / 2); e.translate(0, 0, -0.1)
+  return { mesh: new THREE.Mesh(planarUV(e, R * 2, R * 2), mat(tex(c, r), { floor: 0.34, sheen: 0.5 })), w: R * 2, top: R }
 }
 
 export function buildMessages(renderer, dedication) {
   const group = new THREE.Group()
-  const make = [(r) => tag(r, dedication), ball, ribbon, ginger, ice]
+  const make = [(r) => tag(r, dedication), ball, ribbon, ginger, lune]
   const items = stations.map((s, i) => {
     const o = make[i](renderer), pivot = new THREE.Group(), g = new THREE.Group()
     pivot.position.copy(s.msg); pivot.rotation.y = Math.atan2(-s.dir.x, -s.dir.z)
@@ -152,7 +149,7 @@ export function buildMessages(renderer, dedication) {
     if (o.cap) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.26, 20), sm); q.position.y = o.top + 0.08; g.add(q) }
     group.add(pivot)
     const mats = new Set(); g.traverse((m) => m.material && mats.add(m.material))
-    return { pivot, g, w: o.w, swing: 0, vel: 0, show: (v) => mats.forEach((m) => { m.uniforms.uShow.value = v }) }
+    return { pivot, g, w: o.w, top: o.top, swing: 0, vel: 0, show: (v) => mats.forEach((m) => { m.uniforms.uShow.value = v }) }
   })
   group.traverse((m) => m.layers.enable(2))
   return { group, items,

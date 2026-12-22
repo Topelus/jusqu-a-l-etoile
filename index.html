@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jusqu’à l’étoile : un sapin de Noël à gravir</title>
-  <meta name="description" content="Tout petit au pied d’un sapin immense, tu montes de branche en branche et tu l’allumes, niveau par niveau, jusqu’à l’étoile.">
+  <meta name="description" content="Une jarre percée perd sa lumière et le sapin est éteint. Monte de branche en branche : à chaque niveau, une main bouche un trou. La dernière, c’est la tienne.">
   <meta name="theme-color" content="#04060e">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Jusqu’à l’étoile : un sapin de Noël à gravir">
-  <meta property="og:description" content="Monte de branche en branche, allume le sapin, découvre-le tout entier à la fin.">
+  <meta property="og:description" content="Une jarre percée, six mains, un sapin à rallumer. La dernière main, c’est la tienne.">
   <meta property="og:image" content="./partage.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -24,15 +24,15 @@
   </style>
 </head>
 <body>
-  <div id="loader" role="status"><i></i><span>La neige se pose sur les branches…</span></div>
+  <div id="loader" role="status"><i></i><span>La nuit tombe sur le sapin…</span></div>
   <canvas id="scene" aria-label="Un sapin de Noël géant, vu de l’intérieur, que l’on gravit en faisant défiler la page" role="img"></canvas>
   <main>
     <section id="intro">
       <h1>Jusqu’à l’étoile</h1>
-      <p>Tu es tout petit, au pied d’un sapin immense et éteint. Une petite lumière dort dans la neige. Avec elle, tu vas l’allumer.</p>
+      <p>La lumière du sapin est gardée dans une jarre percée. Elle fuit, et le sapin s’est éteint. Monte avec la jarre : il faut six mains pour boucher ses trous.</p>
       <div class="row">
-        <button id="wake" class="btn gold" type="button">Réveiller la petite lumière</button>
-        <button id="wish-open" class="btn" type="button">Lui confier un vœu</button>
+        <button id="wake" class="btn gold" type="button">Soulever la jarre</button>
+        <button id="wish-open" class="btn" type="button">Y glisser un vœu</button>
       </div>
     </section>
     <nav aria-label="Niveaux du sapin"><ol id="levels"></ol></nav>
@@ -46,7 +46,7 @@
     </button>
     <section id="end" inert>
       <h2>Joyeux Noël</h2>
-      <p>Ce sapin, c’est toi qui l’as allumé.</p>
+      <p>Ce sapin, nous l’avons allumé ensemble.</p>
       <div class="row">
         <button id="wish-late" class="btn gold" type="button">Écrire mon vœu dans le ciel</button>
         <button id="photo" class="btn" type="button">Garder une photo</button>
@@ -59,11 +59,11 @@
   <dialog id="wish" aria-labelledby="wish-t">
     <form id="wish-form">
       <h2 id="wish-t">Ton vœu de Noël</h2>
-      <p>La petite lumière l’emporte jusqu’à l’étoile, puis l’écrit dans le ciel. Il ne quitte pas ton appareil.</p>
+      <p>La jarre l’emporte jusqu’à l’étoile, puis il s’écrit dans le ciel. Il ne quitte pas ton appareil.</p>
       <label>Ton prénom <input name="prenom" maxlength="18" autocomplete="given-name"></label>
       <label>Ton vœu <input name="voeu" maxlength="80" autocomplete="off"></label>
       <p id="wish-out" class="out" role="status"></p>
-      <div class="row"><button class="btn gold" type="submit">Confier mon vœu</button><button id="wish-close" class="btn" type="button">Fermer</button></div>
+      <div class="row"><button class="btn gold" type="submit">Glisser mon vœu</button><button id="wish-close" class="btn" type="button">Fermer</button></div>
     </form>
   </dialog>
   <dialog id="offer" aria-labelledby="offer-t">

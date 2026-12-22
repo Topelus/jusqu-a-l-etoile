@@ -5,9 +5,10 @@ import { ART } from './art.js'
 
 // Toutes les interactions sont facultatives : la montée ne dépend jamais d'elles.
 export function buildPlay(ctx) {
-  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa } = ctx
+  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give } = ctx
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), prevDir = new THREE.Vector3(), sph = new THREE.Sphere(), hit = new THREE.Vector3()
-  const snowy = tree.sprigs.filter((s) => s.cy > 37 && s.cy < 57 && !s.hidden && nearestOnPath(tmp.set(s.cx, s.cy, s.cz), 8).d < 8)
+  const tmp3 = new THREE.Vector3()
+  const buissons = tree.sprigs.filter((s) => s.cy > 37 && s.cy < 57 && !s.hidden && nearestOnPath(tmp.set(s.cx, s.cy, s.cz), 8).d < 8)
   const moving = new Set()
   // « Vive le vent » : la clochette suivante palpite
   const tune = [2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4]
@@ -30,35 +31,36 @@ export function buildPlay(ctx) {
     if (tune[step] === i) { step++; if (step === tune.length) { step = 0; ui.toast('Vive le vent ! Tu l’as joué en entier.'); parts.burst(b.p, 90, 3, { life: 2 }); audio.levelUp(3) } }
     ui.done(3)
   }
-  function blow(r, strength) {
+  function reveille(r, strength) { // les branches frissonnent et des lucioles s'envolent
     let n = 0
-    for (const s of snowy) {
-      if (s.snow < 0.12 && s.kick === 0) continue
+    for (const s of buissons) {
+      if (s.pris && S.t - s.pris < 5) continue
       tmp.set(s.cx, s.cy, s.cz)
       const d = tmp2.copy(tmp).sub(r.origin).dot(r.direction)
       if (d < 0.8 || d > 15 || r.distanceToPoint(tmp) > 0.75 + d * 0.055) continue
-      if (s.melt) continue
-      s.melt = true; s.kv = -1.5 * strength; moving.add(s)
-      if (n++ < 9 && s.snow > 0.2) for (let i = 0; i < 4; i++) {
+      s.pris = S.t; s.kv = -1.1 * strength; moving.add(s)
+      if (n++ < 7) for (let i = 0; i < 3; i++) {
         tmp2.copy(tmp); tmp2.x += (Math.random() - 0.5) * 1.6; tmp2.y += 0.2; tmp2.z += (Math.random() - 0.5) * 1.6
-        const v = r.direction.clone().multiplyScalar(1.2 + Math.random() * 2); v.y += 0.6 * Math.random(); v.x += Math.random() - 0.5; v.z += Math.random() - 0.5
-        parts.emit(tmp2, v, { s: 0.07 + Math.random() * 0.1, c: [0.5, 0.6, 0.78], life: 1.7, g: -0.9, drag: 1.6 })
+        const v = tmp3.randomDirection().multiplyScalar(0.5 + Math.random() * 0.6); v.y = Math.abs(v.y) + 0.2
+        parts.emit(tmp2, v, { s: 0.035 + Math.random() * 0.035, c: [1.5, 2.1, 0.45], life: 3.6, g: 0.12, drag: 0.7 })
       }
     }
-    if (n) { audio.snow(Math.min(1, n / 5)); ui.done(4) }
+    if (n) { audio.lucioles(Math.min(1, n / 5)); ui.done(4) }
   }
 
   function sweep(x, y, dx, dy, tap) {
     const r = setRay(x, y), sp = Math.hypot(dx, dy)
     let id = null
     // niveau 6
-    if (S.p > 0.83 && S.ignited === null && near(r, STAR, 2.4)) { id = 'star'; if (tap) ignite() }
+    if (S.p > 0.83 && S.ignited === null && (near(r, STAR, 2.4) || near(r, guidePos, 0.9))) { id = 'star'; if (tap) ignite() }
     if (!S.awake && near(r, guidePos, 0.6)) { id = 'guide'; if (tap) wake(true) }
     // le traîneau : un clic, et il lâche une pluie d'étincelles
     if (!id && santa.group.visible && near(r, santa.pos, santa.len * 0.34)) { id = 'santa'; if (tap) { audio.sleigh(3); parts.burst(santa.pos, 70, santa.len * 0.32, { s: santa.len * 0.016, life: 2.4, g: -3 }); ui.toast('Ho ho ho ! Joyeux Noël !') } }
-    // clochettes, sucres d'orge
+    // les personnages : un clic, ils sautillent et tendent la main
+    if (!id && S.awake) for (const it of dolls.items) if (it.center.distanceTo(r.origin) < 11 && near(r, it.center, 0.62)) { id = 'doll' + it.i; if (tap) { it.hop = 1; it.lit = 0.5; audio.cane(it.i + 2); if (!give(it.i)) ui.toast(dolls.phrase(it.i)) } break }
+    // clochettes, sucres d'orge, gankogui, masque
     if (!id) for (const b of orn.bellItems) if (b.g.position.distanceTo(r.origin) < 14 && near(r, tmp.copy(b.p), 0.29)) { id = 'bell' + b.i; if (tap || hoverId !== id) ring(b, b.i, tap); break }
-    if (!id) for (const c of orn.caneItems) if (c.p.distanceTo(r.origin) < 14 && near(r, tmp.copy(c.p), 0.75)) { id = 'cane' + c.i; if (tap || hoverId !== id) { c.v += 3.5; c.lit = 0.35; audio.cane(c.i); ui.done(3) } break }
+    if (!id) for (const c of orn.caneItems) if (c.p.distanceTo(r.origin) < 14 && near(r, tmp.copy(c.p), 0.75)) { id = 'cane' + c.i; if (tap || hoverId !== id) { c.v += 3.5; c.lit = 0.35; if (c.kind === 'gong') audio.gong(); else audio.cane(c.i); if (tap && c.kind) ui.toast(c.kind === 'gong' ? 'Le gankogui, la double cloche qui mène la danse' : 'Masque Guèlèdè, qui rend hommage aux mères'); ui.done(3) } break }
     if (!id) for (const f of orn.flakeItems) if (f.p.distanceTo(r.origin) < 14 && near(r, f.p, f.r)) { id = 'fl' + f.p.x; if (tap || hoverId !== id) { f.spin = Math.min(3, f.spin + 1.6); audio.flake(f.r) } break }
     // message : il se balance
     if (!id) for (const m of messages.items) if (m.pivot.position.distanceTo(r.origin) < 9 && near(r, m.pivot.position, 1.25)) { if (tap) { m.vel += 1.1; audio.ball(1.4, 0.4); id = 'msg' } break }
@@ -78,7 +80,7 @@ export function buildPlay(ctx) {
       }
       if (k) ui.done(2)
     }
-    if (S.level === 4 && (sp > 2 || tap)) blow(r, tap ? 1.5 : 1)
+    if (S.level === 4 && (sp > 2 || tap)) reveille(r, tap ? 1.5 : 1)
     hoverId = id
     canvas.style.cursor = id ? 'pointer' : S.p > 0.985 ? (drag ? 'grabbing' : 'grab') : ''
     prevDir.copy(r.direction)
@@ -110,8 +112,8 @@ export function buildPlay(ctx) {
         else if (bulbs.touch[i] === 0 && lvl === 2 && (bulbs.pos[i * 3] - guidePos.x) ** 2 + (bulbs.pos[i * 3 + 1] - guidePos.y) ** 2 + (bulbs.pos[i * 3 + 2] - guidePos.z) ** 2 < 3.2) bulbs.touch[i] = 0.02 // la petite lumière en allume aussi
       }
       for (const s of moving) {
-        s.snow = Math.max(0, s.snow - dt * 1.5); s.kv += (-60 * s.kick - 5 * s.kv) * dt; s.kick += s.kv * dt
-        if (s.snow === 0 && Math.abs(s.kick) < 0.002 && Math.abs(s.kv) < 0.02) { s.kick = 0; moving.delete(s) }
+        s.kv += (-60 * s.kick - 5 * s.kv) * dt; s.kick += s.kv * dt
+        if (Math.abs(s.kick) < 0.002 && Math.abs(s.kv) < 0.02) { s.kick = 0; moving.delete(s) }
       }
       const showHint = lvl === 3 && !reduced.matches
       for (const b of orn.bellItems) b.hint = showHint && tune[step] === b.i ? 1 : 0

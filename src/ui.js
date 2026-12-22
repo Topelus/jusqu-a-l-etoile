@@ -1,14 +1,14 @@
 import { TEXTS, FINAL_TEXT } from './messages.js'
 
-export const LEVELS = ['Les racines', 'Les grosses boules', 'Les guirlandes', 'Clochettes et sucres d’orge', 'Le givre', 'L’étoile']
+export const LEVELS = ['Les racines', 'Les grosses boules', 'Les guirlandes', 'Clochettes et gankogui', 'La cime', 'L’étoile']
 const touch = matchMedia('(pointer: coarse)').matches
 const HINTS = [
   touch ? 'Glisse le doigt pour monter' : 'Fais défiler pour monter',
   'Pousse les boules, elles tintent',
   touch ? 'Frôle les ampoules pour les allumer' : 'Passe sur les ampoules pour les allumer',
   'Joue un air : suis la clochette qui brille',
-  touch ? 'Balaie la neige pour la souffler' : 'Passe la souris sur la neige pour la souffler',
-  'Touche l’étoile pour l’allumer',
+  touch ? 'Frôle les branches, des lucioles s’y cachent' : 'Passe la souris sur les branches, des lucioles s’y cachent',
+  'Pose ta main sur la jarre : c’est le dernier trou',
 ]
 const $ = (s) => document.querySelector(s)
 
@@ -64,7 +64,7 @@ export function buildUI(on) {
     awake() { body.classList.add('awake') },
     lit(i) { items[i].classList.add('lit') },
     done(i) { finished.add(i) },
-    toast(m) { hint.textContent = m; hint.classList.add('on'); toastUntil = performance.now() + 4200; hintKey = 'toast' },
+    toast(m) { hint.textContent = m; hint.classList.add('on'); toastUntil = performance.now() + 4800; hintKey = 'toast' },
     setAuto(v) { const b = $('#auto'); b.setAttribute('aria-pressed', v); b.querySelector('span').textContent = v ? 'Pause' : 'Monter tout seul' },
     setSound(m) { const b = $('#sound'); b.dataset.on = !m; b.setAttribute('aria-pressed', !m); b.setAttribute('aria-label', m ? 'Activer le son' : 'Couper le son') },
     update(s) {
@@ -73,6 +73,7 @@ export function buildUI(on) {
       if (s.station !== st) { st = s.station; if (st >= 0) live.textContent = `Message du niveau ${st + 1} : ${TEXTS[st]}` }
       const fin = s.r > 0.93
       if (fin !== isFinal) { isFinal = fin; body.classList.toggle('final', fin); $('#end').inert = !fin; if (fin) live.textContent = `Joyeux Noël. ${FINAL_TEXT}${said ? ` Dans le ciel, ton vœu s’écrit en étoiles. ${said}` : ''}` }
+      if (s.r > 0.02 && !body.classList.contains('revealing')) { toastUntil = 0; hintKey = ''; hint.classList.remove('on') }
       body.classList.toggle('revealing', s.r > 0.02)
       if (performance.now() < toastUntil) return
       let key = ''

@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { U, rng, clamp, lerp, smooth, material } from './core.js'
-import { STAR, nearestOnPath, stations, distToSegment, uOfY } from './path.js'
+import { STAR, nearestOnPath, stations, distToSegment, uOfY, samples } from './path.js'
 import { heroBalls, bells, canes, flakes, gifts } from './layout.js'
 import { hill } from './world.js'
 import { artAtlas } from './art.js'
+import { calebasseGeometry, calebasseMaterial, gankoguiGeometry, masqueGeometry } from './benin.js'
 
 const lin = (h) => new THREE.Color(h)
 
@@ -16,8 +17,13 @@ const propFrag = /* glsl */ `
     vec3 n=normalize(vN), v=normalize(cameraPosition-vP);
     vec3 alb=vC; float metal=vM.x, pat=vM.y;
     if(pat>.5&&pat<1.5) alb=mix(vC,vC2,smoothstep(.47,.5,abs(fract((vL.x+vL.y+vL.z)*1.15)-.5)*1.02+.02));
-    else if(pat>1.5&&pat<2.5){ vec3 q=vL*1.9; vec3 f=fract(q)-.5; vec3 an=abs(vM.w>.5?vec3(0.):n); float r=an.y>.6?length(f.xz):an.x>an.z?length(f.yz):length(f.xy); alb=mix(vC2,vC,smoothstep(.2,.23,r)); }
+    else if(pat>1.5&&pat<2.5){ vec3 q=vL*1.9; vec3 f=fract(q)-.5; vec3 an=abs(n); float r=an.y>.6?length(f.xz):an.x>an.z?length(f.yz):length(f.xy); alb=mix(vC2,vC,smoothstep(.2,.23,r)); }
     else if(pat>2.5&&pat<3.5){ float s=abs(fract(vL.y*2.2)-.5); alb=mix(vC2,vC,smoothstep(.06,.09,s)); }
+    else if(pat>5.5){ // bandes tissées
+      float x=vL.x*3.2+vL.z*3.2, y=vL.y*7.; float s=mod(floor(x),3.); vec3 w=s<.5?vC:s<1.5?vC2:mix(vC,vC2,step(.5,fract(y*.5))); alb=mix(w,vec3(.85,.42,.06),step(.42,abs(fract(x)-.5))*.85)*(.86+.14*sin(vL.y*160.)); }
+    else if(pat>4.5){ // pagne : rosaces et pois
+      vec3 an=abs(n); vec2 u=an.y>.6?vL.xz:an.x>an.z?vL.zy:vL.xy; u*=1.35; u.x+=.5*mod(floor(u.y),2.); vec2 f=fract(u)-.5; float r=length(f), t=atan(f.y,f.x);
+      alb=mix(vC,vC2,smoothstep(.02,.0,abs(r-.36-.035*cos(t*10.))-.03)); alb=mix(alb,vec3(.93,.58,.08),smoothstep(.02,.0,r-.2-.05*cos(t*6.))); alb=mix(alb,vC2,smoothstep(.02,.0,r-.09)); alb=mix(alb,vec3(.95,.86,.7),smoothstep(.02,.0,length(abs(f)-.5)-.09)); }
     else if(pat>3.5) { float s=fract(vL.x); alb=mix(vec3(.72,.012,.025),vec3(.92,.88,.84),smoothstep(.46,.5,s)*smoothstep(1.,.96,s)); }
     vec3 l=baseLight(vP,n,.35);
     vec3 env=textureCube(uEnv,reflect(-v,n),metal>.5?1.2:2.5).rgb;
@@ -25,8 +31,8 @@ const propFrag = /* glsl */ `
     vec3 c=alb*l*(1.-metal*.6)+env*mix(vec3(.05+.5*fr),alb*1.5,metal);
     vec3 h=normalize(normalize(uGuideP-vP)+v); float dg=dot(uGuideP-vP,uGuideP-vP);
     c+=uGuideC*pow(max(dot(n,h),0.),50.)*.5/(1.+.16*dg)*mix(vec3(1.),alb*2.,metal);
-    c+=alb*uTreeGlow*.35+alb*uLit;
-    float sn=vM.z*smoothstep(.55,.85,n.y+(vnoise(vP*5.)-.5)*.5); c=mix(c,vec3(.62,.72,.88)*l,sn);
+    c+=alb*uTreeGlow*.35+alb*uLit+vM.w*vec3(3.4,1.9,.7);
+    float sn=vM.z*smoothstep(.55,.85,n.y+(vnoise(vP*5.)-.5)*.5); c=mix(c,vec3(.46,.2,.09)*l,sn);
     gl_FragColor=vec4(withFog(c,distance(cameraPosition,vP)),1.); }`
 export const propMaterial = () => material({
   uniforms: { uLit: { value: 0 } }, side: THREE.DoubleSide,
@@ -34,21 +40,21 @@ export const propMaterial = () => material({
     void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vC=cA; vC2=cB; vM=aM; vL=aL; gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragment: propFrag,
 })
-// paint : metal, motif, neige
-function paint(g, c, { c2 = c, metal = 0, pat = 0, snow = 0, local } = {}) {
+// paint : métal, motif, poussière de terre, lumière propre
+export function paint(g, c, { c2 = c, metal = 0, pat = 0, snow = 0, local, lit = 0 } = {}) {
   g = g.index ? g.toNonIndexed() : g
   const n = g.attributes.position.count, a = lin(c), b = lin(c2)
   const A = new Float32Array(n * 3), B = new Float32Array(n * 3), M = new Float32Array(n * 4), L = new Float32Array(n * 3)
   const p = g.attributes.position, uv = g.attributes.uv
   for (let i = 0; i < n; i++) {
-    A.set([a.r, a.g, a.b], i * 3); B.set([b.r, b.g, b.b], i * 3); M.set([metal, pat, snow, 0], i * 4)
+    A.set([a.r, a.g, a.b], i * 3); B.set([b.r, b.g, b.b], i * 3); M.set([metal, pat, snow, lit], i * 4)
     if (local) L.set(local(p, i, uv), i * 3); else L.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3)
   }
   g.setAttribute('cA', new THREE.BufferAttribute(A, 3)); g.setAttribute('cB', new THREE.BufferAttribute(B, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4)); g.setAttribute('aL', new THREE.BufferAttribute(L, 3))
   g.deleteAttribute('uv'); return g
 }
 
-function bowGeometry(s, color) {
+export function bowGeometry(s, color) {
   const parts = []
   for (const k of [-1, 1]) {
     const c = new THREE.CatmullRomCurve3([[0, 0, 0], [0.42 * k, 0.4, 0.12], [0.85 * k, 0.42, 0], [0.8 * k, 0.08, -0.1], [0.3 * k, 0.02, -0.03], [0, 0, 0]].map((a) => new THREE.Vector3(...a).multiplyScalar(s)))
@@ -68,9 +74,9 @@ export function buildOrnaments(tier, tips, renderer, scene) {
     const m = new THREE.Matrix4().makeRotationY(g.rot).setPosition(g.x, hill(g.x, g.z) - 0.05, g.z)
     const b = 0.05
     const box = new THREE.BoxGeometry(g.w, g.h, g.w).translate(0, g.h / 2, 0)
-    const list = [paint(box, g.c1, { c2: g.c2, pat: g.pat, snow: 0.75 })]
+    const list = [paint(box, g.c1, { c2: g.c2, pat: g.pat, snow: 0.28 })]
     const lid = new THREE.BoxGeometry(g.w * 1.05, g.h * 0.16, g.w * 1.05).translate(0, g.h * 0.93, 0)
-    list.push(paint(lid, g.c1, { snow: 0.85 }))
+    list.push(paint(lid, g.c1, { snow: 0.3 }))
     const rib = g.pat === 0 ? g.c2 : g.c2
     list.push(paint(new THREE.BoxGeometry(g.w * 0.13, g.h * 1.02, g.w * 1.07).translate(0, g.h * 0.51, 0), rib, { metal: 0.5 }))
     list.push(paint(new THREE.BoxGeometry(g.w * 1.07, g.h * 1.02, g.w * 0.13).translate(0, g.h * 0.51, 0), rib, { metal: 0.5 }))
@@ -81,7 +87,7 @@ export function buildOrnaments(tier, tips, renderer, scene) {
 
   // ---------- boules ----------
   const list = heroBalls.map((h) => ({ p: h.b.clone(), r: h.r, color: lin(h.color), kind: h.kind, hero: true, face: h.kind > 3 ? Math.atan2(h.a.x - h.b.x, h.a.z - h.b.z) : null, string: Math.max(1.2, h.r * 1.4) }))
-  const COLORS = [0xc4101c, 0xc4101c, 0xf0a52a, 0xf0a52a, 0x7d0a18, 0xf4e6d2, 0x0f7a55, 0xd8ecff]
+  const COLORS = [0xc4101c, 0xc4101c, 0xf0a52a, 0xf0a52a, 0x7d0a18, 0xf4e6d2, 0x0f7a55, 0x1c4fc4]
   const cand = tips.filter((t) => t.p.y > 5 && t.p.y < 58)
   let guard = 0
   while (list.length < tier.balls && guard++ < 4000) {
@@ -110,7 +116,7 @@ export function buildOrnaments(tier, tips, renderer, scene) {
         if(k>.5&&k<1.5){ rough=3.2; } // satinée
         else if(k>1.5&&k<2.5){ // pailletée
           float g=hash1(floor(vO*46.)); n=normalize(n+(vec3(g,hash1(floor(vO*46.)+3.),hash1(floor(vO*46.)+8.))-.5)*.75*smoothstep(26.,5.,d)); rough=2.; }
-        else if(k>3.5){ rough=2.6; float u=fract(atan(vO.x,vO.z)/3.14159+.5), w=asin(clamp(vO.y,-1.,1.))/1.72+.5; col=(w>.004&&w<.996)?pow(texture2D(uArt,vec2((k-4.+clamp(u,.002,.998))/3.,w)).rgb,vec3(2.2)):vec3(.62,.36,.06); }
+        else if(k>3.5){ rough=2.6; float u=fract(atan(vO.x,vO.z)/3.14159+.5), w=asin(clamp(vO.y,-1.,1.))/1.72+.5; col=(w>.004&&w<.996)?pow(texture2D(uArt,vec2((k-4.+clamp(u,.002,.998))/4.,w)).rgb,vec3(2.2)):vec3(.62,.36,.06); }
         else if(k>2.5){ float a=atan(vO.x,vO.z); float z=abs(fract(a*1.2732+ .5)-.5)*.34; float band=smoothstep(.022,.0,abs(abs(vO.y+z-.08)-.2)-.03); col=mix(col,vec3(1.,.78,.36),band); }
         vec3 r=reflect(-v,n); float fr=pow(1.-max(dot(n,v),0.),3.);
         vec3 env=textureCube(uEnv,r,rough).rgb;
@@ -166,20 +172,12 @@ export function buildOrnaments(tier, tips, renderer, scene) {
     paint(new THREE.SphereGeometry(0.13, 12, 8).translate(0, -1.25, 0), 0xc4101c), paint(new THREE.SphereGeometry(0.13, 12, 8).translate(0.8, 0.55, 0), 0xe8e0d8),
     ...bowGeometry(0.34, 0x0f7a45).map((g) => g.translate(0, -0.2, 0.14)),
   ])
-  const caneItems = canes.map((c, i) => { const it = mkSwing(caneGeo, c.p, { i, r: 0.8 }); it.g.rotation.y = Math.atan2(c.a.x - c.p.x, c.a.z - c.p.z) + (i % 2 ? 0.3 : -0.3); it.lean = i % 2 ? 0.16 : -0.16; it.g.scale.setScalar(i >= canes.length - 2 ? 0.8 : 1); return it })
+  const gongGeo = gankoguiGeometry(), masqueGeo = masqueGeometry()
+  const caneItems = canes.map((c, i) => { const it = mkSwing(c.kind === 'gong' ? gongGeo : c.kind === 'masque' ? masqueGeo : caneGeo, c.p, { i, r: 0.8, kind: c.kind }); it.g.rotation.y = Math.atan2(c.a.x - c.p.x, c.a.z - c.p.z) + (i % 2 ? 0.3 : -0.3); it.lean = c.kind ? 0 : i % 2 ? 0.16 : -0.16; if (c.kind) { const n = samples.reduce((m, q, j) => (q.distanceToSquared(c.a) < samples[m].distanceToSquared(c.a) ? j : m), 0); let j = n; while (j > 0 && samples[j].distanceTo(c.a) < 6) j--; it.g.rotation.y = Math.atan2(samples[j].x - c.p.x, samples[j].z - c.p.z) } /* tourné vers celui qui monte */ it.g.scale.setScalar(i >= canes.length - 2 ? 0.8 : 1); return it })
 
-  // ---------- flocons de cristal ----------
-  const arm = []
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2, rot = new THREE.Matrix4().makeRotationZ(a)
-    const add = (g) => arm.push(paint(g.applyMatrix4(rot), 0xd4ecff, { metal: 0.35 }))
-    add(new THREE.BoxGeometry(0.07, 1, 0.06).translate(0, 0.5, 0))
-    for (const [y, l] of [[0.42, 0.3], [0.66, 0.24], [0.86, 0.13]]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, l, 0.045).translate(0, l / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(s * 0.95).setPosition(0, y, 0)))
-  }
-  arm.push(paint(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 6).rotateX(Math.PI / 2), 0xffffff, { metal: 0.3 }))
-  arm.push(paint(new THREE.CylinderGeometry(0.01, 0.01, 2.6, 3).translate(0, 2.3, 0), 0xd4ecff))
-  const flakeGeo = mergeGeometries(arm), flakeMat = propMaterial(); flakeMat.uniforms.uLit.value = 0.05
-  const flakeItems = flakes.map((f) => { const m = new THREE.Mesh(flakeGeo, flakeMat); m.position.copy(f.b); m.scale.setScalar(f.r); m.rotation.y = Math.atan2(f.a.x - f.b.x, f.a.z - f.b.z); group.add(m); return { m, base: m.rotation.y, spin: 0, p: f.b, r: f.r } })
+  // ---------- calebasses ajourées ----------
+  const flakeGeo = calebasseGeometry(), corde = paint(new THREE.CylinderGeometry(0.016, 0.016, 2.6, 4).translate(0, 2.3, 0), 0xd8a548), cordeMat = propMaterial()
+  const flakeItems = flakes.map((f) => { const m = new THREE.Mesh(flakeGeo, calebasseMaterial()); m.add(new THREE.Mesh(corde, cordeMat)); m.position.copy(f.b); m.scale.setScalar(f.r); m.rotation.y = Math.atan2(f.a.x - f.b.x, f.a.z - f.b.z); group.add(m); return { m, base: m.rotation.y, spin: 0, p: f.b, r: f.r } })
 
   // ---------- étoile ----------
   const star = new THREE.Group(); star.position.copy(STAR)
@@ -254,17 +252,4 @@ export function buildParticles(n = 420) {
       }
       A.needsUpdate = B.needsUpdate = true
     } }
-}
-
-export function buildGuide() {
-  const g = new THREE.Group()
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), material({ uniforms: { uK: { value: 1 } }, vertex: `void main(){ gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`, fragment: `uniform float uK; void main(){ gl_FragColor=vec4(vec3(9.,6.4,3.4)*uK,1.); }` }))
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 1 } },
-    vertex: `varying vec2 vU; void main(){ vU=position.xy; vec4 mv=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); mv.xyz+=normalize(-mv.xyz)*.12; mv.xy+=position.xy*1.5; gl_Position=projectionMatrix*mv; }`,
-    fragment: `varying vec2 vU; uniform float uK,uTime; void main(){ float r=length(vU); if(r>1.) discard; float a=atan(vU.y,vU.x);
-      float g=exp(-r*13.)*2.2+exp(-r*4.2)*.32*(1.-r); g+=pow(abs(cos(a*2.+uTime*.25)),36.)*exp(-r*6.)*.7; gl_FragColor=vec4(vec3(1.,.66,.3)*g*uK*(1.-r*r),1.); }`,
-  })); halo.renderOrder = 25
-  g.add(core, halo); g.traverse((m) => { m.frustumCulled = false; m.layers.enable(2) })
-  return { g, set: (k) => { core.material.uniforms.uK.value = k; halo.material.uniforms.uK.value = k } }
 }

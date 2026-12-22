@@ -6,7 +6,8 @@ import { pickTier, isTouch } from './tier.js'
 import { buildTree } from './tree.js'
 import { buildBulbs } from './lights.js'
 import { buildWorld, hill } from './world.js'
-import { buildOrnaments, buildParticles, buildGuide } from './ornaments.js'
+import { buildOrnaments, buildParticles } from './ornaments.js'
+import { buildJar, buildDolls, buildGuirlandes, PERSONNAGES, MAINS } from './benin.js'
 import { buildMessages, TEXTS, FINAL_TEXT } from './messages.js'
 import { buildWish, buildSanta } from './sky.js'
 import { takePhoto } from './photo.js'
@@ -48,7 +49,7 @@ async function start() {
   const world = buildWorld(tier); mark('monde')
   const orn = buildOrnaments(tier, tree.tips, renderer, scene)
   const parts = buildParticles(tier.name === 'bas' ? 260 : 460)
-  const guide = buildGuide()
+  const guide = buildJar(), guirlandes = buildGuirlandes()
   mark('décorations')
   const messages = buildMessages(renderer, dedication); mark('messages')
   const wish = buildWish(), santa = buildSanta(parts)
@@ -58,13 +59,15 @@ async function start() {
     const f = at(bu + 0.004).sub(at(bu - 0.004)).setY(0).normalize(), c = at(bu), side = new THREE.Vector3(-f.z, 0, f.x), g = (s.msg.x - c.x) * side.x + (s.msg.z - c.z) * side.z
     return { dir: side.multiplyScalar(g < 0 ? -1 : 1), gap: Math.abs(g) }
   })
-  scene.add(wish.group, santa.group, tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group)
-  for (const g of [tree.group, bulbs.group, world.group, orn.giftMesh]) g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false })
+  const dolls = buildDolls(aside)
+  dolls.phrase = (i) => `${PERSONNAGES[i].nom} : « ${PERSONNAGES[i].dit.replace(/ ([!?:])/g, ' $1')} »`
+  scene.add(guide.fly, dolls.group, guirlandes, wish.group, santa.group, tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group)
+  for (const g of [tree.group, bulbs.group, world.group, orn.giftMesh, guirlandes]) g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false })
   const post = new Post(renderer, tier), F = post.final.uniforms
 
   // ---------- dimensions ----------
   let dpr = Math.min(devicePixelRatio || 1, tier.dpr), W = 0, Hh = 0
-  const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; U.uMoonDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));  camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
+  const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; U.uMoonDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); world.place(w / h); dolls.fit(w / h); camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
   function resize(force) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
     if (!force && w === W && h === Hh) return
@@ -77,21 +80,21 @@ async function start() {
 
   // ---------- ambiances ----------
   const A = [
-    { fog: 0x0a1028, d: 0.036, t: 0x34488a, b: 0x141a34, g: [2.5, 1.45, 0.6], snow: 0.35, fall: 1, tint: [1, 1, 1.15], moon: 0.05, sky: 0.0, exp: 1.05, wind: 0.5 },
-    { fog: 0x240c12, d: 0.046, t: 0x54303a, b: 0x260f10, g: [2.6, 1.35, 0.5], snow: 0.3, fall: -0.12, tint: [1.6, 0.95, 0.4], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
-    { fog: 0x052624, d: 0.046, t: 0x24605a, b: 0x0c2422, g: [2.2, 1.6, 0.85], snow: 0.3, fall: -0.1, tint: [0.9, 1.3, 0.8], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
-    { fog: 0x2b1030, d: 0.042, t: 0x633470, b: 0x2a1230, g: [2.5, 1.4, 0.95], snow: 0.35, fall: 0.25, tint: [1.4, 0.9, 1.1], moon: 0.04, sky: 0.1, exp: 1.05, wind: 0.8 },
-    { fog: 0x17355f, d: 0.02, t: 0x5c88c8, b: 0x1c3258, g: [2.0, 1.6, 1.15], snow: 1, fall: 1.2, tint: [1, 1.05, 1.15], moon: 0.42, sky: 0.8, exp: 1.0, wind: 1.7 },
-    { fog: 0x0d1c42, d: 0.0075, t: 0x3c5a9c, b: 0x142244, g: [2.4, 1.6, 0.8], snow: 0.8, fall: 0.9, tint: [1, 1, 1.1], moon: 0.3, sky: 1, exp: 1.0, wind: 1.3 },
-    { fog: 0x14264e, d: 0.0021, t: 0x33508f, b: 0x141d38, g: [0, 0, 0], snow: 1, fall: 1, tint: [1, 1, 1.1], moon: 0.24, sky: 1, exp: 1.0, wind: 1 },
+    { fog: 0x1a0f1e, d: 0.034, t: 0x66507e, b: 0x3a1a12, g: [2.7, 1.5, 0.6], snow: 0.5, luc: 1, tint: [1, 1, 1], moon: 0.09, sky: 0.0, exp: 1.08, wind: 0.5 },
+    { fog: 0x240c12, d: 0.046, t: 0x54303a, b: 0x260f10, g: [2.6, 1.35, 0.5], snow: 0.3, luc: 0, tint: [1.6, 0.95, 0.4], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
+    { fog: 0x052624, d: 0.046, t: 0x24605a, b: 0x0c2422, g: [2.2, 1.6, 0.85], snow: 0.3, luc: 0, tint: [0.9, 1.3, 0.8], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
+    { fog: 0x2b1030, d: 0.042, t: 0x633470, b: 0x2a1230, g: [2.5, 1.4, 0.95], snow: 0.35, luc: 0, tint: [1.4, 0.9, 1.1], moon: 0.04, sky: 0.1, exp: 1.05, wind: 0.8 },
+    { fog: 0x33203e, d: 0.0115, t: 0x6a7cb4, b: 0x34243a, g: [2.3, 1.55, 0.85], snow: 0.6, luc: 1, tint: [1, 1, 1], moon: 0.62, sky: 0.85, exp: 1.05, wind: 1.1 },
+    { fog: 0x2a1c34, d: 0.0075, t: 0x54568e, b: 0x2a1c2c, g: [2.4, 1.6, 0.8], snow: 0.5, luc: 0.6, tint: [1, 1, 1], moon: 0.45, sky: 1, exp: 1.0, wind: 1 },
+    { fog: 0x3a2030, d: 0.0022, t: 0x44437c, b: 0x2c1c22, g: [0, 0, 0], snow: 0.5, luc: 0.5, tint: [1.2, 0.95, 0.6], moon: 0.26, sky: 1, exp: 1.0, wind: 1 },
   ].map((a) => ({ ...a, fogL: new THREE.Color(a.fog), tL: new THREE.Color(a.t), bL: new THREE.Color(a.b) }))
   const keys = [0, ...stationP.slice(1), CLIMB_END]
 
   // ---------- état ----------
-  const S = { p: 0, target: 0, t: 0, awake: false, awakeK: 0, starOn: 0, ignited: null, orbit: 0, orbitV: 0, level: 0, levelLit: [], fade: 0, auto: null, jumpFade: 0, wake: 0 }
+  const S = { p: 0, target: 0, t: 0, awake: false, awakeK: 0, starOn: 0, ignited: null, orbit: 0, orbitV: 0, level: 0, levelLit: [], fade: 0, auto: null, jumpFade: 0, wake: 0, given: [] }
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), ptr: new THREE.Vector2(), ptrS: new THREE.Vector2(), kick: 0 }
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3()
-  const sleepPos = (() => { const s = stations[0]; const p = s.pos.clone().addScaledVector(s.dir, 2.2).addScaledVector(s.right, -0.1); at(0.035, p); const f = at(0.05).sub(at(0.03)).normalize(); p.addScaledVector(new THREE.Vector3(-f.z, 0, f.x), -0.55); p.y = hill(p.x, p.z) + 0.32; return p })()
+  const sleepPos = (() => { const s = stations[0]; const p = s.pos.clone().addScaledVector(s.dir, 2.2).addScaledVector(s.right, -0.1); at(0.035, p); const f = at(0.05).sub(at(0.03)).normalize(); p.addScaledVector(new THREE.Vector3(-f.z, 0, f.x), -0.55); p.y = hill(p.x, p.z) + 0.2; return p })()
   const guidePos = sleepPos.clone()
 
   const track = $('#track')
@@ -113,7 +116,7 @@ async function start() {
       if (!wish.has) return
       parts.burst(guidePos, 70, 2.4, { life: 2, s: 0.05, c: [1.8, 0.7, 0.75] })
       if (!S.awake) wake(true)
-      if (S.p < CLIMB_END) ui.toast('La petite lumière porte ton vœu')
+      if (S.p < CLIMB_END) ui.toast('La jarre emporte ton vœu')
     },
     photo: async () => photo(),
   })
@@ -134,7 +137,25 @@ async function start() {
   function lightLevel(l) {
     if (bulbs.light(l, S.t, guidePos)) { S.levelLit[l] = S.t; ui.lit(l); audio.levelUp(l); parts.burst(guidePos, 36, 2.6, { life: 1.6 }) }
   }
+  // une main se pose sur la jarre ; elle part du personnage, ou d'ici si on est déjà loin
+  function give(i, now) {
+    if (S.given[i]) return false
+    S.given[i] = true
+    const loin = i === 5 || dolls.items[i].center.distanceTo(camera.position) > 12
+    const from = loin ? v3.set(0.35, -0.75, -1.6).applyMatrix4(camera.matrixWorld) : dolls.items[i].center
+    guide.give(i, from, () => {
+      if (i < 5) { dolls.items[i].hop = 1; if (!now) ui.toast(`${dolls.phrase(i)} ${guide.mains === 1 ? 'Une main sur six.' : `${guide.mains} mains sur six.`}`); lightLevel(i) }
+      const c = new THREE.Color(MAINS[i]); parts.burst(guidePos, 34, 1.9, { life: 1.4, s: 0.04, c: [c.r * 2 + .3, c.g * 2 + .3, c.b * 2 + .3] }); if (!now) audio.main(i)
+      if (i === 5) allume()
+    }, now)
+    return true
+  }
+  // le dernier trou : ta main. La jarre pleine déborde et l'étoile s'allume.
   function ignite() {
+    if (S.ignited === null) { for (let i = 0; i < 5; i++) give(i, true); give(5, reduced.matches); return }
+    allume()
+  }
+  function allume() {
     if (S.ignited !== null) { if (S.p < 0.99) setAuto({ kind: 'reveal', from: scrollP(), t: 0 }); return }
     S.ignited = S.t
     for (let i = 0; i < 6; i++) bulbs.light(i, S.t, STAR)
@@ -220,11 +241,11 @@ async function start() {
     // caméra
     at(u, cam.pos); at(Math.min(1, u + 6.8 / PATH_LEN), cam.look)
     if (u > 1 - 6.8 / PATH_LEN) cam.look.addScaledVector(v1.copy(at(1)).sub(at(0.985)).normalize(), (u + 6.8 / PATH_LEN - 1) * PATH_LEN)
-    if (p < 0.03) cam.look.lerp(v1.set(sleepPos.x, sleepPos.y + 0.75, sleepPos.z), 0.55 * (1 - smooth(0.004, 0.03, p)))
+    if (p < 0.03) cam.look.lerp(v1.set(sleepPos.x, sleepPos.y + (camera.aspect < 0.8 ? -1.5 : 0.75), sleepPos.z), (camera.aspect < 0.8 ? 0.85 : 0.55) * (1 - smooth(0.004, 0.03, p)))
     cam.look.lerp(STAR, smooth(0.9, 1, u))
     let sw = 0, si = -1
     stations.forEach((s, i) => { const w = stationWeight(i, u); if (w > sw) { sw = w; si = i } })
-    if (si >= 0) cam.look.lerp(v1.copy(stations[si].msg).setY(stations[si].msg.y - (si === 3 ? 0.32 : 0)), sw)
+    if (si >= 0) cam.look.lerp(v1.copy(stations[si].msg).setY(stations[si].msg.y - (si === 3 ? 0.32 : 0) - (camera.aspect < 0.95 && si ? 0.5 : 0)), sw)
     let vx = camera.aspect < 0.8 ? 0.055 * (1 - smooth(0, 0.4, r)) : 0, vy = 0 // en portrait, on laisse la place au repère de progression
     if (r > 0) {
       const wide = camera.aspect > 1.15
@@ -255,8 +276,8 @@ async function start() {
     v2.set(-(cam.look.z - cam.pos.z), 0, cam.look.x - cam.pos.x).normalize()
     v1.addScaledVector(v2, cam.ptrS.x * 0.9 + 0.55 * (1 - sw)); v1.y += cam.ptrS.y * 0.6
     if (si >= 0) { // à côté du message, pour l'éclairer
-      const s = stations[si], hw = Math.min(1.9, messages.items[si].pivot.scale.x * messages.items[si].w * 0.52)
-      v3.copy(s.msg).addScaledVector(s.dir, -1.0).addScaledVector(s.right, Math.sin(t * 0.55) * hw * 0.75); v3.y += 1.25 + Math.sin(t * 1.3) * 0.14
+      const s = stations[si], hw = Math.min(camera.aspect < 0.95 ? 1.05 : 1.9, messages.items[si].pivot.scale.x * messages.items[si].w * 0.52)
+      v3.copy(s.msg).addScaledVector(s.dir, -0.95).addScaledVector(s.right, -dolls.items[si].side * hw * 0.72 + Math.sin(t * 0.55) * 0.16); v3.y += messages.items[si].top * messages.items[si].pivot.scale.x + (camera.aspect < 0.95 ? 0.12 : si > 2 ? 0.08 : 0.22) + Math.sin(t * 1.3) * 0.07
       v1.lerp(v3, smooth(0.15, 0.8, sw))
     }
     if (u > 0.96) v1.lerp(v3.copy(STAR).addScaledVector(v2.copy(cam.pos).sub(STAR).normalize(), 2.2), smooth(0.96, 1, u))
@@ -265,16 +286,20 @@ async function start() {
     const speed = guidePos.distanceTo(v1)
     guidePos.lerp(v1, reduced.matches ? 1 : 1 - Math.exp(-7 * dt))
     guide.g.position.copy(guidePos)
-    const gk = lerp(0.16 + 0.07 * Math.sin(t * 2.2), 1, S.awakeK) * (S.ignited !== null ? 1 - smooth(0.4, 1.1, t - S.ignited) : 1)
+    const gk = lerp(0.36 + 0.09 * Math.sin(t * 2.2), 1, S.awakeK) * (S.ignited !== null ? 1 - smooth(0.4, 1.1, t - S.ignited) : 1)
     guide.set(gk); guide.g.visible = gk > 0.01
     if (wish.has && gk > 0.1 && Math.random() < dt * 16) parts.emit(v3.set(Math.sin(t * 4.2) * 0.3, Math.cos(t * 3.1) * 0.22, Math.cos(t * 4.2) * 0.3).add(guidePos), v2.randomDirection().multiplyScalar(0.12), { life: 1.1, s: 0.034, g: -0.1, c: [2.2, 0.75, 0.8] })
-    if (S.awake && gk > 0.1 && Math.random() < dt * (22 + speed * 60)) parts.emit(guidePos, v3.randomDirection().multiplyScalar(0.25), { life: 1.3, s: 0.026, g: -0.25 })
+    guide.update(dt, t, guidePos, camera, reduced.matches)
+    // tant qu'un trou reste ouvert, la lumière s'en échappe
+    const fuite = 6 - guide.mains
+    if (gk > 0.1 && Math.random() < dt * fuite * 9) { const i = Math.floor(Math.random() * 6); if (!guide.plugged(i)) { v3.copy(guide.holes[i]).applyAxisAngle(camera.up, guide.S.spin); parts.emit(v2.copy(v3).multiplyScalar(0.27).add(guidePos), v3.multiplyScalar(0.55), { life: 1.5, s: 0.03, g: -0.7, drag: 0.8, c: [2.4, 1.35, 0.5] }) } }
+    if (S.awake && gk > 0.1 && Math.random() < dt * (8 + speed * 60)) parts.emit(guidePos, v3.randomDirection().multiplyScalar(0.25), { life: 1.3, s: 0.026, g: -0.25 })
 
     // allumage des niveaux au passage
-    if (S.awake) for (let i = 1; i < 5; i++) if (p > stationP[i] - 0.03) lightLevel(i)
+    if (S.awake) for (let i = 0; i < 5; i++) if (p > stationP[i] - (i ? 0.022 : 0.012)) give(i, reduced.matches)
     if (S.awake && p > CLIMB_END - 0.02) lightLevel(5)
     const lvl = p > CLIMB_END - 0.03 ? 5 : levelOfY(at(u, v3).y)
-    if (lvl !== S.level) { S.level = lvl; audio.setLevel(lvl) }
+    if (lvl !== S.level) S.level = lvl
     const open3 = u < uOfY(28.6)
     bulbs.update(t, dt, reduced.matches ? 0 : S.ignited !== null ? 1.4 : 0.7, open3)
 
@@ -287,8 +312,8 @@ async function start() {
     U.uFogD.value = Math.exp(lerp(Math.log(a0.d), Math.log(a1.d), f))
     const litK = 0.62 + 0.38 * (S.levelLit[lvl] ? smooth(0, 1.6, t - S.levelLit[lvl]) : 0)
     U.uAmbT.value.copy(a0.tL).lerp(a1.tL, f).multiplyScalar(litK); U.uAmbB.value.copy(a0.bL).lerp(a1.bL, f).multiplyScalar(litK)
-    const mo = L('moon'); U.uMoonC.value.setRGB(mo * 0.72, mo * 0.88, mo * 1.25)
-    const gc = [0, 1, 2].map((i) => lerp(a0.g[i], a1.g[i], f) * gk * (1 + 0.06 * Math.sin(t * 5.3)))
+    const mo = L('moon'); U.uMoonC.value.setRGB(mo * 0.86, mo * 0.92, mo * 1.12)
+    const gc = [0, 1, 2].map((i) => lerp(a0.g[i], a1.g[i], f) * gk * (0.8 + 0.035 * guide.mains) * (1 + 0.06 * Math.sin(t * 5.3)))
     U.uGuideC.value.setRGB(...gc); U.uGuideP.value.copy(guidePos)
     const so = S.starOn * (1 + 0.05 * Math.sin(t * 1.7))
     U.uStarC.value.setRGB(1.7 * so, 1.12 * so, 0.5 * so)
@@ -296,7 +321,8 @@ async function start() {
     bulbs.halo.material.uniforms.uBokeh.value = 1 - smooth(0.06, 0.35, k); U.uTime.value = t; U.uWind.value = reduced.matches ? 0 : L('wind')
     world.skyU.uClear.value = L('sky'); world.skyU.uAurora.value = S.starOn * smooth(0.15, 0.8, k) * 0.85
     world.far.visible = U.uFogD.value < 0.032
-    world.snowU.uAmount.value = L('snow'); world.snowU.uFall.value = 1
+    world.snowU.uAmount.value = L('snow'); world.snowU.uLuciole.value = L('luc')
+    if (world.far.visible) world.update(t, reduced.matches || S.photo)
     world.snowU.uTint.value.setRGB(...[0, 1, 2].map((i) => lerp(a0.tint[i], a1.tint[i], f)))
     world.snowU.uBox.value = lerp(22, 90, smooth(0.2, 0.9, k)); world.snowU.uSize.value = lerp(0.04, 0.05, k)
     orn.star.mat.uniforms.uLit.value = (p > CLIMB_END - 0.05 ? 0.03 + 0.025 * Math.sin(t * 3) : 0.02) + 2.6 * S.starOn; orn.star.glow.material.uniforms.uOn.value = S.starOn * 1.15 + (S.ignited !== null ? 1.5 * Math.exp(-(t - S.ignited) * 1.4) : 0)
@@ -321,7 +347,12 @@ async function start() {
     for (const it of orn.flakeItems) { it.spin = Math.max(0, it.spin - dt * 0.9 * (0.3 + it.spin)); it.ang = (it.ang || 0) + it.spin * dt * 5; it.m.rotation.y = it.base + it.ang + Math.sin(t * 0.4 + it.r * 9) * 0.35 }
     messages.items.forEach((m, i) => { // une fois lu, le message s'écarte pour laisser passer la caméra
       const a = aside[i], d = Math.hypot(cam.pos.x - stations[i].msg.x, cam.pos.z - stations[i].msg.z), k = 1 - smooth(1.9, 4.1, d)
-      m.pivot.position.copy(stations[i].msg).addScaledVector(a.dir, Math.max(0, m.w * 0.5 * m.pivot.scale.x + 0.75 - a.gap) * k); m.pivot.position.y += 0.5 * k
+      const ecart = Math.max(0, m.w * 0.5 * m.pivot.scale.x + 0.75 - a.gap) * k
+      m.pivot.position.copy(stations[i].msg).addScaledVector(a.dir, ecart); m.pivot.position.y += (i ? 0.5 : 3.2) * k
+      const it = dolls.items[i]; it.hop = Math.max(0, it.hop - dt * 1.1); it.lit = Math.max(0, it.lit - dt * 0.5)
+      it.g.visible = m.pivot.visible
+      it.g.position.copy(it.home).addScaledVector(a.dir, ecart * 1.1); it.g.position.y += Math.abs(Math.sin(it.hop * 9.4)) * 0.22 * it.hop; it.center.copy(it.g.position); it.center.y += 0.7
+      it.g.rotation.z = reduced.matches ? 0 : Math.sin(t * 0.8 + i * 2) * 0.025; it.m.material.uniforms.uLit.value = 0.1 + it.lit
     })
     messages.items.forEach((m, i) => { m.vel += (-26 * m.swing - 1.7 * m.vel) * Math.min(dt, 0.033); m.swing += m.vel * Math.min(dt, 0.033); m.g.rotation.z = m.swing * 0.5 + (reduced.matches ? 0 : Math.sin(t * 0.7 + i) * 0.012); m.g.rotation.x = m.swing; m.show(smooth(0.1, 0.75, stationWeight(i, u)) * (r > 0 ? 0 : 1)); m.pivot.visible = r < 0.3 && m.pivot.position.distanceToSquared(cam.pos) < 1200 })
     play?.update(dt, t, u, p, lvl)
@@ -357,7 +388,7 @@ async function start() {
 
   // ---------- interactions ----------
   const { buildPlay } = await import('./play.js')
-  const play = buildPlay({ canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa })
+  const play = buildPlay({ canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give })
 
   // ---------- qualité adaptative ----------
   let acc = 0, cnt = 0, slow = 0, js = 0
@@ -400,7 +431,7 @@ async function start() {
   setTimeout(() => { $('#loader').classList.add('gone'); setTimeout(() => $('#loader').remove(), 900) }, 120)
 
   if (import.meta.env.DEV) {
-    window.D = { aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
+    window.D = { guide, dolls, give, ignite, aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
       // avance la simulation sans attendre l'horloge, pour vérifier chaque niveau
       go(p, secs = 3) { running = false; S.awake || wake(); setAuto(null); scrollToP(p); S.target = p; S.p = p; for (let i = 0; i < secs * 30; i++) { scrollToP(p); S.p = p; update(1 / 30) } for (let i = 0; i < 7; i++) reflections(); draw() },
       run() { running = true },
