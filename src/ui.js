@@ -8,9 +8,9 @@ const HINTS = [
   touch ? 'Frôle les ampoules pour les allumer' : 'Passe sur les ampoules pour les allumer',
   'Joue un air : suis la clochette qui brille',
   touch ? 'Frôle les branches, des lucioles s’y cachent' : 'Passe la souris sur les branches, des lucioles s’y cachent',
-  'Pose ta main sur la jarre : c’est le dernier trou',
+  '',
 ]
-HINTS.fin = touch ? 'Glisse pour tourner autour du sapin, et touche les monuments' : 'Tourne autour du sapin, et clique sur les monuments'
+HINTS.fin = touch ? 'Glisse pour tourner autour du sapin' : 'Tourne autour du sapin'
 const $ = (s) => document.querySelector(s)
 
 export function buildUI(on) {
@@ -28,6 +28,8 @@ export function buildUI(on) {
   $('#auto').addEventListener('click', on.auto)
   $('#sound').addEventListener('click', on.sound)
   $('#down').addEventListener('click', on.down)
+  const poser = $('#poser'), main = poser.querySelector('button')
+  main.addEventListener('click', on.main)
   // le vœu confié à la petite lumière
   const wd = $('#wish')
   for (const id of ['#wish-open', '#wish-late']) $(id).addEventListener('click', () => wd.showModal())
@@ -46,7 +48,7 @@ export function buildUI(on) {
     try { const m = await on.photo(); if (m) { b.textContent = m; setTimeout(() => { b.textContent = 'Garder une photo' }, 3200) } } catch (err) { console.error(err); b.textContent = 'La photo a échoué' }
     b.disabled = false
   })
-  let cur = -1, st = -1, hintKey = '', toastUntil = 0, isFinal = false, lvlAt = 0, finAt = 0, said = ''
+  let cur = -1, st = -1, hintKey = '', toastUntil = 0, isFinal = false, attend = false, lvlAt = 0, finAt = 0, said = ''
 
   // offrir la montée : un lien avec deux prénoms sur l'étiquette du premier cadeau
   const dlg = $('#offer'), out = $('#offer-out')
@@ -72,13 +74,19 @@ export function buildUI(on) {
       list.style.setProperty('--p', Math.min(1, s.p / 0.86).toFixed(4))
       if (s.lvl !== cur) { cur = s.lvl; lvlAt = s.t; items.forEach((li, i) => { li.classList.toggle('cur', i === cur); li.firstChild.toggleAttribute('aria-current', i === cur) }) }
       if (s.station !== st) { st = s.station; if (st >= 0) live.textContent = `Message du niveau ${st + 1} : ${TEXTS[st]}` }
+      const att = s.attente !== null
+      if (att !== attend) {
+        attend = att; body.classList.toggle('attente', att); poser.inert = !att
+        if (att) { live.textContent = 'Il reste un trou dans la jarre. C’est le tien : appuie sur « Pose ta main ».'; setTimeout(() => { if (attend && !document.querySelector('dialog[open]')) main.focus({ preventScroll: true }) }, 120) } // une fois le bouton visible
+      }
+      if (att) main.style.setProperty('--k', s.attente.toFixed(3))
       const fin = s.r > 0.93
       if (fin !== isFinal) { isFinal = fin; finAt = s.t; body.classList.toggle('final', fin); $('#end').inert = !fin; if (fin) live.textContent = `Joyeux Noël. ${FINAL_TEXT}${said ? ` Dans le ciel, ton vœu s’écrit en étoiles. ${said}` : ''}` }
       if (s.r > 0.02 && !body.classList.contains('revealing')) { toastUntil = 0; hintKey = ''; hint.classList.remove('on') }
       body.classList.toggle('revealing', s.r > 0.02)
       if (performance.now() < toastUntil) return
       let key = ''
-      if (s.awake && !finished.has(s.lvl) && s.r < 0.02) { if (s.lvl === 0) key = s.p < 0.03 ? '0' : ''; else if (s.lvl === 5) key = s.ignited ? '' : '5'; else key = String(s.lvl) }
+      if (s.awake && !finished.has(s.lvl) && s.r < 0.02) { if (s.lvl === 0) key = s.p < 0.03 ? '0' : ''; else if (s.lvl === 5) key = ''; else key = String(s.lvl) }
       if (isFinal && !finished.has('fin') && s.t - finAt > 2.5 && s.t - finAt < 14) key = 'fin'
       if (key !== hintKey) { hintKey = key; if (key) hint.textContent = HINTS[key]; hint.classList.toggle('on', !!key) }
     },

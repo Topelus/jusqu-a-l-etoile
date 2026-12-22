@@ -368,7 +368,7 @@ function barkMaterial(sx, sy) {
         vec3 n = normalize(vN + (vec3(vnoise(q*3.+1.),.5,vnoise(q*3.+9.))-.5)*1.1);
         vec3 alb = mix(vec3(.02,.014,.011), vec3(.095,.062,.044), crack);
         float sn = smoothstep(.45,.8,n.y+n2*.25)*smoothstep(3.2,.2,vP.y);
-        alb = mix(alb, vec3(.6,.7,.85), sn);
+        alb = mix(alb, vec3(.42,.17,.075), sn*.8); // poussière de terre rouge au pied
         float d = distance(cameraPosition,vP);
         vec3 c = alb*baseLight(vP,n,.25)*1.6*mix(.35,1.,crack);
         gl_FragColor = vec4(withFog(c,d),1.);

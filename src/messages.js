@@ -9,7 +9,7 @@ export const TEXTS = [
   'Garde une place pour la musique, les gâteaux et les enfants.',
   'Que la paix se pose sur toi, sans bruit, comme la lune sur la lagune.',
 ]
-export const FINAL_TEXT = 'Ce sapin, nous l’avons allumé ensemble.'
+export const FINAL_TEXT = 'Ce sapin, nous l’avons allumé ensemble. Comme le voulait le roi Ghézo, chacun a bouché un trou de la jarre.'
 
 const SERIF = '"Grenze Gotisch"'
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }

@@ -76,11 +76,11 @@ async function start() {
     post.setSize(Math.max(2, Math.round(w * dpr)), Math.max(2, Math.round(h * dpr)))
     lens(w, h); messages.fit(camera)
   }
-  resize(true); addEventListener('resize', () => resize())
+  resize(true); addEventListener('resize', () => { resize(); if (!S.awake) poserJarre(camera.aspect < 0.8 ? 1 : 0) })
 
   // ---------- ambiances ----------
   const A = [
-    { fog: 0x1a0f1e, d: 0.034, t: 0x66507e, b: 0x3a1a12, g: [2.7, 1.5, 0.6], snow: 0.5, luc: 1, tint: [1, 1, 1], moon: 0.09, sky: 0.0, exp: 1.08, wind: 0.5 },
+    { fog: 0x2c1a34, d: 0.033, t: 0x8f78a8, b: 0x5a2c1c, g: [2.7, 1.5, 0.6], snow: 0.5, luc: 1, tint: [1, 1, 1], moon: 0.42, sky: 0.0, exp: 1.12, wind: 0.5 },
     { fog: 0x240c12, d: 0.046, t: 0x54303a, b: 0x260f10, g: [2.6, 1.35, 0.5], snow: 0.3, luc: 0, tint: [1.6, 0.95, 0.4], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
     { fog: 0x052624, d: 0.046, t: 0x24605a, b: 0x0c2422, g: [2.2, 1.6, 0.85], snow: 0.3, luc: 0, tint: [0.9, 1.3, 0.8], moon: 0, sky: 0.0, exp: 1.05, wind: 0.6 },
     { fog: 0x2b1030, d: 0.042, t: 0x633470, b: 0x2a1230, g: [2.5, 1.4, 0.95], snow: 0.35, luc: 0, tint: [1.4, 0.9, 1.1], moon: 0.04, sky: 0.1, exp: 1.05, wind: 0.8 },
@@ -91,26 +91,31 @@ async function start() {
   const keys = [0, ...stationP.slice(1), CLIMB_END]
 
   // ---------- état ----------
-  const S = { p: 0, target: 0, t: 0, awake: false, awakeK: 0, starOn: 0, ignited: null, orbit: 0, orbitV: 0, level: 0, levelLit: [], fade: 0, auto: null, jumpFade: 0, wake: 0, given: [] }
+  const ATTENTE = 9 // secondes laissées au visiteur pour poser sa main
+  const S = { p: 0, target: 0, t: 0, awake: false, awakeK: 0, starOn: 0, ignited: null, orbit: 0, orbitV: 0, level: 0, levelLit: [], fade: 0, auto: null, jumpFade: 0, wake: 0, given: [], attente: null, bouge: 0, vu: 0 }
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), ptr: new THREE.Vector2(), ptrS: new THREE.Vector2(), kick: 0 }
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3()
-  const sleepPos = (() => { const s = stations[0]; const p = s.pos.clone().addScaledVector(s.dir, 2.2).addScaledVector(s.right, -0.1); at(0.035, p); const f = at(0.05).sub(at(0.03)).normalize(); p.addScaledVector(new THREE.Vector3(-f.z, 0, f.x), -0.55); p.y = hill(p.x, p.z) + 0.2; return p })()
+  // au départ, la jarre est posée devant le tronc géant ; [regard, jarre] en paysage puis en portrait
+  const OUV = [[[1.1, 3.1, 8], [1.55, 11.6]], [[1.25, 0.75, 8], [1.15, 11.4]]]
+  const sleepPos = new THREE.Vector3(), poserJarre = (i) => { const [x, z] = OUV[i][1]; sleepPos.set(x, hill(x, z) + 0.27, z) }
+  poserJarre(camera.aspect < 0.8 ? 1 : 0)
   const guidePos = sleepPos.clone()
 
   const track = $('#track')
   const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight)
   const scrollP = () => clamp(scrollY / maxScroll())
   const scrollToP = (p) => scrollTo({ top: p * maxScroll(), behavior: 'instant' })
+  const main = () => { audio.gesture(); if (S.attente !== null && S.t - S.attente > 0.6) ignite() }
   const setAuto = (a) => { S.auto = a; ui.setAuto(a?.kind === 'climb') }
 
   const ui = buildUI({
     wake: () => wake(true),
     goLevel: (i) => { audio.gesture(); if (!S.awake) wake(); travel(i === 0 ? 0.0001 : i < 5 ? stationP[i] : CLIMB_END, 1.6 + Math.abs(stationP[Math.min(i, 4)] - S.p) * 6) },
-    summit: () => { audio.gesture(); if (!S.awake) wake(); if (S.p > CLIMB_END - 0.004) { ignite(); return } travel(CLIMB_END, lerp(3, 9, 1 - S.p / CLIMB_END), () => setTimeout(ignite, 500)) },
+    summit: () => { audio.gesture(); if (!S.awake) wake(); if (S.p > CLIMB_END - 0.004 && S.ignited !== null) { ignite(); return } travel(CLIMB_END, lerp(3, 9, 1 - S.p / CLIMB_END), () => { if (S.ignited !== null) setTimeout(ignite, 500) }) },
     auto: () => { audio.gesture(); if (S.auto?.kind === 'climb') return setAuto(null); if (!S.awake) wake(); if (scrollP() > 0.99) scrollToP(0); setAuto({ kind: 'climb' }) },
     sound: () => audio.toggle(),
     down: () => { travel(0.0001, 6) },
-    star: () => ignite(),
+    main: () => main(), // pas de main posée par un double clic en arrivant
     wish: (name, text) => { // confié au départ, il voyage avec la petite lumière ; confié à la fin, il s'écrit aussitôt
       audio.gesture(); wish.set(name, text); document.body.classList.toggle('has-wish', wish.has)
       if (!wish.has) return
@@ -142,7 +147,7 @@ async function start() {
     if (S.given[i]) return false
     S.given[i] = true
     const loin = i === 5 || dolls.items[i].center.distanceTo(camera.position) > 12
-    const from = loin ? v3.set(0.35, -0.75, -1.6).applyMatrix4(camera.matrixWorld) : dolls.items[i].center
+    const from = loin ? v3.set(i === 5 ? 0 : 0.35, -0.75, -1.6).applyMatrix4(camera.matrixWorld) : dolls.items[i].center
     guide.give(i, from, () => {
       if (i < 5) { dolls.items[i].hop = 1; if (!now) ui.toast(`${dolls.phrase(i)} ${guide.mains === 1 ? 'Une main sur six.' : `${guide.mains} mains sur six.`}`); lightLevel(i) }
       const c = new THREE.Color(MAINS[i]); parts.burst(guidePos, 34, 1.9, { life: 1.4, s: 0.04, c: [c.r * 2 + .3, c.g * 2 + .3, c.b * 2 + .3] }); if (!now) audio.main(i)
@@ -161,7 +166,7 @@ async function start() {
     for (let i = 0; i < 6; i++) bulbs.light(i, S.t, STAR)
     bulbs.startFinale(S.t); ui.lit(5); audio.star()
     parts.burst(STAR, 140, 6, { life: 2.6, s: 0.09, g: -1.2 })
-    if (reduced.matches) scrollToP(1); else setAuto({ kind: 'reveal', from: Math.max(scrollP(), CLIMB_END), t: 0 })
+    if (reduced.matches) scrollToP(1); else setAuto({ kind: 'reveal', from: CLIMB_END, t: 0 })
   }
 
   async function photo() {
@@ -181,10 +186,14 @@ async function start() {
   // ---------- défilement ----------
   const stopAuto = () => { if (S.auto && !(S.auto.kind === 'reveal' && S.p > 0.985)) setAuto(null) }
   addEventListener('wheel', stopAuto, { passive: true })
-  let ty = null, keySign = 0, keyAt = -9
+  let ty = null, keySign = 0, keyAt = -9, touche = -1e4
   addEventListener('touchstart', (e) => { ty = e.touches[0].clientY }, { passive: true })
   addEventListener('touchmove', (e) => { if (ty !== null && Math.abs(e.touches[0].clientY - ty) > 14) stopAuto() }, { passive: true })
   addEventListener('keydown', (e) => {
+    const avant = touche; touche = performance.now()
+    if (S.attente !== null && [' ', 'Enter'].includes(e.key) && (!e.target.closest?.('input,button,a,dialog') || e.target.closest('#poser'))) { // Espace sert aussi à monter : on ne pose la main que sur un appui à part
+      e.preventDefault(); if (!e.repeat && touche - avant > 700) main(); return
+    }
     if (e.target.closest?.('input,button,a,dialog') && [' ', 'Enter'].includes(e.key)) return
     if (e.target.closest?.('input')) return
     const step = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5, ' ': 4 }[e.key]
@@ -211,7 +220,7 @@ async function start() {
     if (a) {
       if (a.kind === 'climb') {
         const p = scrollP()
-        if (p >= CLIMB_END - 0.0005) { setAuto(null); ignite() } else { a.p = (a.p ?? p) + dt * (CLIMB_END / 74); scrollToP(a.p) }
+        if (p >= CLIMB_END - 0.0005) { setAuto(null); if (S.ignited !== null) ignite() } else { a.p = (a.p ?? p) + dt * (CLIMB_END / 74); scrollToP(a.p) }
       } else {
         a.t += dt
         const dur = a.dur ?? 11, k = clamp(a.t / dur), e = a.kind === 'reveal' ? k : k * k * (3 - 2 * k)
@@ -222,13 +231,24 @@ async function start() {
       }
     }
     S.target = scrollP()
+    if (S.ignited === null) { // la montée s'arrête devant la jarre ; un défilement trop long revient ici dès qu'il se pose
+      if (S.target !== S.vu) { S.vu = S.target; S.bouge = S.t }
+      if (S.target > CLIMB_END + 0.002 && !S.auto && S.t - S.bouge > 0.18) scrollToP(CLIMB_END)
+      S.target = Math.min(S.target, CLIMB_END)
+    }
     if (reduced.matches) {
       let best = 0; stops.forEach((s, i) => { if (Math.abs(s - S.target) < Math.abs(stops[best] - S.target)) best = i })
       if (best !== shownStop) { S.fade = Math.min(1, S.fade + dt * 4); if (S.fade >= 1) { shownStop = best; S.p = stops[best] } } else S.fade = Math.max(0, S.fade - dt * 3)
       if (S.target > 0.004) S.p = stops[shownStop]
     } else S.p = Math.abs(S.target - S.p) < 1e-5 ? S.target : damp(S.p, S.target, 5.5, dt)
     if (!S.awake && S.target > 0.004) wake()
-    if (S.ignited === null && S.target > CLIMB_END + 0.012) ignite()
+    // le dernier trou attend la main du visiteur ; sans elle, l'étoile finit par s'allumer seule
+    if (S.awake && S.ignited === null && !S.given[5] && S.p > CLIMB_END - 0.006) {
+      if (S.attente === null) { if (!guide.busy()) S.attente = S.t } else if (document.querySelector('dialog[open]')) S.attente += dt
+      else if (S.t - S.bouge < 0.15) S.attente = Math.max(S.attente, S.t - 0.5) // il défile encore : le décompte attend
+      else if (S.t - S.attente > ATTENTE) ignite()
+    } else S.attente = null
+    guide.attend = S.attente !== null
   }
 
   function update(dt) {
@@ -243,7 +263,7 @@ async function start() {
     // caméra
     at(u, cam.pos); at(Math.min(1, u + 6.8 / PATH_LEN), cam.look)
     if (u > 1 - 6.8 / PATH_LEN) cam.look.addScaledVector(v1.copy(at(1)).sub(at(0.985)).normalize(), (u + 6.8 / PATH_LEN - 1) * PATH_LEN)
-    if (p < 0.03) cam.look.lerp(v1.set(sleepPos.x, sleepPos.y + (camera.aspect < 0.8 ? -1.5 : 0.75), sleepPos.z), (camera.aspect < 0.8 ? 0.85 : 0.55) * (1 - smooth(0.004, 0.03, p)))
+    if (p < 0.03) cam.look.lerp(v1.set(...OUV[camera.aspect < 0.8 ? 1 : 0][0]), 1 - smooth(0.004, 0.03, p)) // au départ : la jarre, le tronc géant et les premières branches
     cam.look.lerp(STAR, smooth(0.9, 1, u))
     let sw = 0, si = -1
     stations.forEach((s, i) => { const w = stationWeight(i, u); if (w > sw) { sw = w; si = i } })
@@ -282,7 +302,7 @@ async function start() {
       v3.copy(s.msg).addScaledVector(s.dir, -0.95).addScaledVector(s.right, -dolls.items[si].side * hw * 0.72 + Math.sin(t * 0.55) * 0.16); v3.y += messages.items[si].top * messages.items[si].pivot.scale.x + (camera.aspect < 0.95 ? 0.12 : si > 2 ? 0.08 : 0.22) + Math.sin(t * 1.3) * 0.07
       v1.lerp(v3, smooth(0.15, 0.8, sw))
     }
-    if (u > 0.96) v1.lerp(v3.copy(STAR).addScaledVector(v2.copy(cam.pos).sub(STAR).normalize(), 2.2), smooth(0.96, 1, u))
+    if (u > 0.96) { v1.lerp(v3.copy(STAR).addScaledVector(v2.copy(cam.pos).sub(STAR).normalize(), 5.3), smooth(0.96, 1, u)); v1.y -= 0.3 * smooth(0.96, 1, u) }
     v1.lerp(sleepPos, 1 - S.awakeK)
     if (S.ignited !== null) v1.lerp(STAR, smooth(0, 0.9, t - S.ignited))
     const speed = guidePos.distanceTo(v1)
@@ -369,7 +389,7 @@ async function start() {
     F.dof.value = lerp(1, 0, smooth(0.1, 0.5, k)) * lerp(1, 0.8, sw)
     F.exposure.value = L('exp') + (S.ignited !== null ? 0.9 * Math.exp(-(t - S.ignited) * 2.2) : 0)
     F.bloom.value = 0.062; F.time.value = t % 7; F.fade.value = S.fade
-    ui.update({ p, u, r, k, lvl, target: S.target, awake: S.awake, ignited: S.ignited !== null, station: sw > 0.5 ? si : -1, t })
+    ui.update({ p, u, r, k, lvl, target: S.target, awake: S.awake, ignited: S.ignited !== null, station: sw > 0.5 ? si : -1, attente: S.attente === null ? null : clamp((t - S.attente) / ATTENTE), t })
     audio.update(dt, p, U.uWind.value)
   }
 
@@ -433,7 +453,7 @@ async function start() {
   setTimeout(() => { $('#loader').classList.add('gone'); setTimeout(() => $('#loader').remove(), 900) }, 120)
 
   if (import.meta.env.DEV) {
-    window.D = { guide, dolls, give, ignite, aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
+    window.D = { A, OUV, poserJarre, guide, dolls, give, ignite, aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
       // avance la simulation sans attendre l'horloge, pour vérifier chaque niveau
       go(p, secs = 3) { running = false; S.awake || wake(); setAuto(null); scrollToP(p); S.target = p; S.p = p; for (let i = 0; i < secs * 30; i++) { scrollToP(p); S.p = p; update(1 / 30) } for (let i = 0; i < 7; i++) reflections(); draw() },
       run() { running = true },

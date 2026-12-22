@@ -53,7 +53,7 @@ export function buildPlay(ctx) {
     const r = setRay(x, y), sp = Math.hypot(dx, dy)
     let id = null
     // niveau 6
-    if (S.p > 0.83 && S.ignited === null && (near(r, STAR, 2.4) || near(r, guidePos, 0.9))) { id = 'star'; if (tap) ignite() }
+    if (S.attente !== null && (near(r, STAR, 2.4) || near(r, guidePos, 0.9))) { id = 'star'; if (tap) ignite() }
     if (!S.awake && near(r, guidePos, 0.6)) { id = 'guide'; if (tap) wake(true) }
     // le traîneau : un clic, et il lâche une pluie d'étincelles
     if (!id && santa.group.visible && near(r, santa.pos, santa.len * 0.34)) { id = 'santa'; if (tap) { audio.sleigh(3); parts.burst(santa.pos, 70, santa.len * 0.32, { s: santa.len * 0.016, life: 2.4, g: -3 }); ui.toast('Ho ho ho ! Joyeux Noël !') } }

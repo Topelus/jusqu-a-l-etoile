@@ -10,9 +10,11 @@
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Jusqu’à l’étoile : un sapin de Noël à gravir">
   <meta property="og:description" content="Une jarre percée, six mains, un sapin à rallumer. La dernière main, c’est la tienne.">
-  <meta property="og:image" content="./partage.jpg">
+  <meta property="og:image" content="https://topelus.github.io/jusqu-a-l-etoile/partage.jpg?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="La jarre percée, couverte de mains de couleur, dans les branches du sapin">
+  <meta property="og:url" content="https://topelus.github.io/jusqu-a-l-etoile/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./icone.svg" type="image/svg+xml">
   <style>
@@ -29,7 +31,7 @@
   <main>
     <section id="intro">
       <h1>Jusqu’à l’étoile</h1>
-      <p>La lumière du sapin est gardée dans une jarre percée. Elle fuit, et le sapin s’est éteint. Monte avec la jarre : il faut six mains pour boucher ses trous.</p>
+      <p>Le roi Ghézo appelait chacun à boucher du doigt un trou de la jarre percée. Celle-ci garde la lumière du sapin : elle fuit, et il s’est éteint. Monte avec elle, il faut six mains.</p>
       <div class="row">
         <button id="wake" class="btn gold" type="button">Soulever la jarre</button>
         <button id="wish-open" class="btn" type="button">Y glisser un vœu</button>
@@ -41,12 +43,17 @@
       <button id="auto" class="btn" type="button" aria-pressed="false"><span>Monter tout seul</span></button>
       <button id="summit" class="btn" type="button">Aller au sommet</button>
     </div>
+    <div id="poser" inert>
+      <p>Il reste un trou. C’est le tien.</p>
+      <button type="button" class="btn gold"><span>Pose ta main</span></button>
+    </div>
     <button id="sound" class="btn round" type="button" aria-label="Activer le son" aria-pressed="false" data-on="false">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="w"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></g><path class="x" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
     </button>
     <section id="end" inert>
       <h2>Joyeux Noël</h2>
       <p>Ce sapin, nous l’avons allumé ensemble.</p>
+      <p class="ghezo">Comme le voulait le roi Ghézo, chacun a bouché un trou de la jarre.</p>
       <div class="row">
         <button id="wish-late" class="btn gold" type="button">Écrire mon vœu dans le ciel</button>
         <button id="photo" class="btn" type="button">Garder une photo</button>

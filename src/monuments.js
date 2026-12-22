@@ -28,24 +28,6 @@ export function etoileRouge() {
   return mergeGeometries(P)
 }
 
-// Porte du Non-Retour, à Ouidah : l'arche, sa frise de captifs, les figures de bronze de part et d'autre
-export function porteNonRetour() {
-  const P = [], fig = (x, y, z, s, c) => { P.push(B(0.34 * s, 1.15 * s, 0.22, x, y, z, c), Q(0.23 * s, x, y + 0.75 * s, z, c), B(0.62 * s, 0.13 * s, 0.24, x, y + 0.25 * s, z, c)) }
-  P.push(B(34, 0.5, 13, 0, 0, 0, PIERRE), B(28, 0.6, 9.5, 0, 0.5, 0, CREME))
-  const a = new THREE.Shape(); a.moveTo(-4.5, 0); a.lineTo(-4.5, 11); a.lineTo(4.5, 11); a.lineTo(4.5, 0); a.lineTo(3.9, 0); a.lineTo(3.9, 6.2); a.absellipse(0, 6.2, 3.9, 3.7, 0, Math.PI, false); a.lineTo(-3.9, 0)
-  P.push(tag(new THREE.ExtrudeGeometry(a, { depth: 3, bevelEnabled: false, curveSegments: 16 }).translate(0, 0.8, -1.5), CREME))
-  for (const s of [-1, 1]) {
-    for (const x of [4.6, 7.6]) P.push(B(0.95, 11, 3.8, s * x, 6.2, 0, CREME))
-    P.push(B(2.3, 11, 2.8, s * 6.1, 6.2, 0, BRUN)); for (const z of [1.5, -1.5]) for (let i = 0; i < 6; i++) fig(s * 6.1, 1.9 + i * 1.7, z, 0.95, OR)
-    // trois silhouettes liées
-    for (const k of [-1, 0, 1]) { const x = s * 12.6 + k * 1.25; P.push(T([x, 0.8, 0], [x, 6.6, 0], 0.62, 0.42, BRONZE), S(0.5, x, 7.3, 0, BRONZE, 0.8, 1.2, 0.8), T([x, 7.8, 0], [x, 8.4, 0], 0.18, 0.05, BRONZE)) }
-    P.push(tag(new THREE.TorusGeometry(2.2, 0.2, 6, 22).scale(1, 0.75, 1).translate(s * 12.6, 4.6, 0.6), BRONZE), T([s * 12.6 - 2, 6, 0.3], [s * 12.6 + 2, 6, 0.3], 0.13, 0.13, BRONZE), S(0.3, s * 3, 1.1, 2.6, LUEUR), S(0.3, s * 9, 1.1, 2.6, LUEUR))
-  }
-  P.push(B(17.2, 4, 5, 0, 13.6, 0, CREME), B(18, 0.5, 5.8, 0, 15.8, 0, CREME), B(16.2, 3, 5.2, 0, 13.6, 0, BRUN))
-  for (const z of [2.68, -2.68]) for (let i = 0; i < 13; i++) for (const s of [-1, 1]) fig(s * (0.75 + i * 0.57), 13.5 - (i % 2) * 0.3, z, 1.15, OR)
-  return mergeGeometries(P)
-}
-
 // Palais royaux d'Abomey : longs murs de terre rouge, bas-reliefs en carrés, toit bas
 export function palaisAbomey() {
   const r = rng(77), P = [], MUR = [0.4, 0.13, 0.055], FONDS = [[0.6, 0.5, 0.34], [0.05, 0.1, 0.24], [0.62, 0.36, 0.06], [0.04, 0.035, 0.04]], ENCRE = [[0.5, 0.03, 0.03], [0.62, 0.52, 0.36], [0.05, 0.1, 0.26], [0.06, 0.26, 0.12]]

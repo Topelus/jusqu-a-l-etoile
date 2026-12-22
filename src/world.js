@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { rng, clamp, lerp, material } from './core.js'
 import { statueGeometry } from './statue.js'
-import { tag, B, etoileRouge, porteNonRetour, palaisAbomey, bioGuera, femme, homme } from './monuments.js'
+import { tag, B, etoileRouge, palaisAbomey, bioGuera, femme, homme } from './monuments.js'
 
 // Repère de la vue finale : F s'éloigne derrière le sapin, D va vers la droite de l'écran.
 const AZ = 14.5
@@ -150,7 +150,7 @@ export function buildWorld(tier) {
     far.add(m); return m
   }
   // les monuments, autour du sapin : on les découvre en tournant
-  const lieux = { etoile: spot(-55, 82), porte: spot(-54, -54), palais: spot(76, -36), nord: spot(8, -92) }
+  const lieux = { etoile: spot(-55, 82), palais: spot(76, -36), nord: spot(8, -92) }
   const devant = (x, z) => { const a = Math.atan2(x, z), r = Math.hypot(x, z); return Object.values(lieux).some((q) => { const d = Math.abs(((a - Math.atan2(q.x, q.z) + 9.4248) % 6.2832) - 3.1416), R = Math.hypot(q.x, q.z); return d * R < 24 && r < R + 16 }) }
   // place libre : ni devant un monument, ni dans la lagune, ni devant la statue, ni sur la piste
   const latOf = (x, z) => x * D.x + z * D.z, profOf = (x, z) => x * F.x + z * F.z
@@ -266,7 +266,7 @@ export function buildWorld(tier) {
   const monuments = [{ nom: 'L’Amazone de Cotonou', p: new THREE.Vector3(), r: 10 }, { nom: 'Bio Guéra, le cavalier de la résistance', p: new THREE.Vector3(), r: 9 }]
   const poser = (geo, q, s, y, spots = 1) => { const m = new THREE.Mesh(geo, farMat({ spots })); m.position.set(q.x, hill(q.x, q.z) + y, q.z); m.rotation.y = Math.atan2(-q.x, -q.z); m.scale.setScalar(s); far.add(m); return m }
   for (const [geo, q, s, y, nom, h, r, lum] of [
-    [etoileRouge(), lieux.etoile, 1, 0.2, 'La place de l’Étoile Rouge, à Cotonou', 18, 9, 0.55], [porteNonRetour(), lieux.porte, 1.15, 0.2, 'La Porte du Non-Retour, à Ouidah. On n’oublie pas.', 9, 11, 0.7], [palaisAbomey(), lieux.palais, 1.2, 0, 'Les palais royaux d’Abomey', 4, 15, 0.3],
+    [etoileRouge(), lieux.etoile, 1, 0.2, 'La place de l’Étoile Rouge, à Cotonou', 18, 9, 0.55], [palaisAbomey(), lieux.palais, 1.2, 0, 'Les palais royaux d’Abomey', 4, 15, 0.3],
   ]) { const m = poser(geo, q, s, y, lum); monuments.push({ nom, m, p: m.position.clone().setY(m.position.y + h), r }) }
   monuments.push({ nom: 'Ganvié, la cité sur l’eau', p: new THREE.Vector3(LAGUNE.x, LH + 3, LAGUNE.z), r: 13 })
   const bio = poser(bioGuera(tier.name === 'bas' ? 0.2 : 0.16), lieux.palais, 2.3, 0, 0.45)

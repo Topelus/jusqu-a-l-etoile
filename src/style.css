@@ -31,6 +31,15 @@ h1, h2, .big { font-family: 'Grenze Gotisch', Grenze, serif; font-weight: 700; c
 #sound .w { display: none } #sound[data-on=true] .w { display: block } #sound[data-on=true] .x { display: none }
 
 #bar { position: fixed; z-index: 4; right: calc(var(--m) + env(safe-area-inset-right)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); display: flex; gap: .6rem }
+.attente #bar { opacity: 0; visibility: hidden }
+/* au sommet, la jarre attend la main du visiteur ; le bouton se remplit, puis l'étoile s'allume seule */
+#poser { position: fixed; z-index: 4; left: 0; right: 0; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 18px); display: grid; justify-items: center; gap: .7rem; text-align: center; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; pointer-events: none }
+#poser p { font-size: 1.4rem; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 10px #050814, 0 0 3px #050814, 0 0 22px #050814 }
+.attente #poser { opacity: 1; visibility: visible; transition: opacity .5s } .attente #poser button { pointer-events: auto }
+#poser .btn { position: relative; overflow: hidden; font-size: 1.5rem; min-height: 64px; padding: .8rem 2.2rem .95rem; background: #ffe0a0 } #poser .btn:hover { background: #ffeec4 }
+#poser .btn::before { content: ''; position: absolute; inset: 0; background: var(--or); transform-origin: left; scale: var(--k, 0) 1 } #poser .btn span { position: relative }
+.attente #hint.on { opacity: 0 }
+
 .final #bar { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s }
 
 /* le repère de progression : un fil électrique et ses six ampoules */
@@ -52,10 +61,10 @@ body:not(.awake) #levels .lab { opacity: 0 }
 
 #end { left: clamp(var(--m), 7vw, 8rem); top: 50%; translate: 0 -50%; display: grid; gap: 1.3rem; opacity: 0; visibility: hidden; max-width: 32rem }
 #end h2 { font-size: clamp(4.4rem, 9.6vw, 9.4rem) }
-#end p { font-size: clamp(1.3rem, 2vw, 1.75rem); text-shadow: 0 1px 14px #050814 }
+#end p { font-size: clamp(1.3rem, 2vw, 1.75rem); text-shadow: 0 1px 14px #050814 } #end .ghezo { font-size: clamp(1.1rem, 1.4vw, 1.3rem); max-width: 30ch; line-height: 1.3; margin-top: -.7rem }
 .final #end { opacity: 1; visibility: visible }
 .final #hint { left: auto; right: calc(var(--m) + env(safe-area-inset-right)) }
-.has-wish #end { top: 67% }
+.has-wish #end { top: 67% } @media (max-height: 760px) { .has-wish #end .ghezo { display: none } .has-wish #end { gap: 1rem } .has-wish #end h2 { font-size: clamp(3.4rem, 7vw, 6.4rem) } }
 .btn:disabled { opacity: .6; cursor: wait }
 
 dialog { margin: auto; border: 1px solid var(--bord); border-radius: 22px; background: var(--nuit); color: var(--creme); padding: 1.8rem; width: min(26rem, 100vw - 2rem) }
@@ -73,14 +82,16 @@ input { font: 500 1.2rem Grenze, serif; color: #2a0c08; background: #fdeccb; bor
   #bar { left: var(--m); right: var(--m) } #bar .btn { flex: 1; padding-inline: .5rem }
   /* en haut, pour laisser voir les personnages sous le message */
   #hint { bottom: auto; top: calc(var(--m) + env(safe-area-inset-top)); left: calc(var(--m) + env(safe-area-inset-left)); right: calc(var(--m) + 62px); max-width: none; align-items: flex-start }
-  #intro { bottom: calc(var(--m) + env(safe-area-inset-bottom) + 70px); gap: 1rem }
+  /* le titre monte dans les branches, l'histoire reste au sol : entre les deux, le tronc et la jarre */
+  #intro { top: calc(var(--m) + env(safe-area-inset-top)); bottom: calc(var(--m) + env(safe-area-inset-bottom) + 62px); gap: .9rem; grid-template-rows: 1fr auto auto } #intro h1 { font-size: clamp(3.4rem, 17vw, 5.4rem) } #intro p { max-width: 36ch; line-height: 1.26 }
+  #intro .row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: .6rem } #intro .btn { padding-inline: .5rem }
   #levels { height: min(38vh, 300px); right: 2px; translate: 0 -62% }
   #levels .cur .lab { opacity: 0 } #levels .cur button:focus-visible .lab { opacity: 1 }
   #end { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4.4rem); translate: none; justify-items: center; text-align: center; gap: .6rem; max-width: none; padding: 0 1rem }
   #end h2 { font-size: clamp(3.8rem, 19vw, 6rem) }
   #end .row { position: fixed; left: var(--m); right: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } #end .btn { padding-inline: .4rem; font-size: 1.05rem; line-height: 1.05 }
   .final #hint { left: 0; right: 0; top: auto; justify-content: center; text-align: center; padding: 0 1.2rem; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 118px) }
-  .has-wish #end { top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(3rem, 14vw, 4.6rem) } .has-wish #end > p { display: none }
+  .has-wish #end { top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(2.4rem, 12.6vw, 4.6rem) } .has-wish #end > p { display: none }
 }
 @media (max-height: 480px) { #intro h1 { font-size: 3.4rem } #intro { gap: .7rem; bottom: 14px } #intro p { font-size: 1.05rem; max-width: 46ch } #levels { height: 56vh } #levels button { height: 30px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; animation: none !important } }

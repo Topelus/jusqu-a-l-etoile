@@ -15,7 +15,7 @@ Projet réalisé pour le Christmas Dev Challenge 2026.
 3. **Les guirlandes** : le pêcheur de Ganvié, dans sa pirogue, entre les cauris et les fanions vert, jaune et rouge. Les ampoules s'allument quand on passe dessus.
 4. **Clochettes et gankogui** : le musicien. On joue « Vive le vent » en suivant la clochette qui brille. Des récades, les cannes-sceptres des rois du Danxomè, pendent aux branches, et un masque Guèlèdè veille.
 5. **La cime** : l'Amazone, au clair de lune. Des lucioles s'envolent quand on frôle les branches.
-6. **L'étoile** : la main du visiteur. La caméra recule : les villageois sont venus avec leurs lampes, un zémidjan passe, et le pays entoure le sapin. En tournant, on découvre l'Amazone, Bio Guéra, la place de l'Étoile Rouge, la Porte du Non-Retour, les palais royaux d'Abomey, Ganvié et les tata somba. On touche un monument, il dit son nom.
+6. **L'étoile** : la main du visiteur. La caméra recule : les villageois sont venus avec leurs lampes, un zémidjan passe, et le pays entoure le sapin. En tournant, on découvre l'Amazone, Bio Guéra, la place de l'Étoile Rouge, les palais royaux d'Abomey, Ganvié et les tata somba. On touche un monument, il dit son nom.
 
 Un message de Noël attend à chaque niveau. Les interactions sont facultatives : les mains se posent toutes seules au passage.
 

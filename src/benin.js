@@ -71,7 +71,8 @@ export function buildJar() {
 
   const S = { n: 0, spin: 0, to: 0, q: [], cur: null, scale: 1 }
   const p = V(), side = V()
-  return {
+  const api = {
+    attend: false,
     g, fly, body, S, holes: HOLES,
     get mains() { return S.n },
     set(k) { uni.uK.value = k; g.scale.setScalar(clamp(k * 4)) },
@@ -92,12 +93,15 @@ export function buildJar() {
         const h = HOLES[c.i], cam = Math.atan2(camera.position.x - jarPos.x, camera.position.z - jarPos.z); S.to = cam - Math.atan2(h.x, h.z)
         if (k >= 1) { S.cur = null; S.n = Math.max(S.n, c.i + 1); (S.plug ??= [])[c.i] = t; S.hold = t + 2.6; c.done?.() }
       }
-      if (!still) { if (c || t < (S.hold ?? 0)) { let d = (S.to - S.spin) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; S.spin += d * (1 - Math.exp(-6 * dt)) } else S.spin += dt * 0.45 }
+      if (api.attend && !c) { const h = HOLES[5]; S.to = Math.atan2(camera.position.x - jarPos.x, camera.position.z - jarPos.z) - Math.atan2(h.x, h.z); if (still) S.spin = S.to }
+      if (!still) { if (c || api.attend || t < (S.hold ?? 0)) { let d = (S.to - S.spin) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; S.spin += d * (1 - Math.exp(-6 * dt)) } else S.spin += dt * 0.45 }
       for (let i = 0; i < 6; i++) uni.uPlug.value[i] = S.plug?.[i] != null ? (still ? 1 : smooth(0, 0.35, t - S.plug[i] + 0.12)) : 0
+      if (api.attend && S.plug?.[5] == null) uni.uPlug.value[5] = still ? 0.14 : 0.11 + 0.07 * Math.sin(t * 3.2) // l'empreinte à remplir palpite
       body.rotation.y = S.spin
     },
     plugged: (i) => S.plug?.[i] != null,
   }
+  return api
 }
 
 // ---------- les cinq personnages, petites figures de bois peint ----------
