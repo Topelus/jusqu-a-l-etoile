@@ -89,6 +89,11 @@ export const audio = {
   bulb(i) { if (!ready() || ctx.currentTime - lastBulb < .05) return; lastBulb = ctx.currentTime; glass(PENTA[i % 11] + 12, lastBulb, .045, 1.1) },
   flake(r) { if (!ready()) return; const t = ctx.currentTime; [0, 2, 4].forEach((k, i) => glass(PENTA[k + 5] + 12, t + i * .06, .035, 1.8)) },
   snow(k) { if (!ready() || ctx.currentTime - lastSnow < .07) return; lastSnow = ctx.currentTime; hiss(lastSnow, { f: 1500 + Math.random() * 900, q: .5, g: .05 + .09 * k, d: .5 }) },
+  wish() { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < 26; i++) glass(PENTA[Math.floor(Math.random() * 11)] + 12, t + .25 + i * .1 + Math.random() * .06, .022, 1.6) },
+  sleigh(d = 7) { // grelots du traîneau, qui approchent puis s'éloignent
+    if (!ready()) return; const t = ctx.currentTime
+    for (let i = 0; i * .19 < d; i++) { const k = Math.sin((i * .19 / d) * 3.14), g = .014 * k * (i % 4 === 0 ? 1.7 : i % 2 ? .7 : 1), a = t + i * .19; hiss(a, { f: 8600, q: 2, g: g * 1.4, d: .12, a: .002 }); for (const f of [5230, 6110, 7350]) tone(f * (1 + Math.random() * .01), a, { g: g * .5, d: .16, wet: .5 }) }
+  },
   update(dt, p, w) {
     if (!ready()) return
     const t = ctx.currentTime

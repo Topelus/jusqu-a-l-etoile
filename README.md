@@ -2,6 +2,8 @@
 
 Un sapin de Noël à gravir, en 3D dans le navigateur. Tout petit au pied d'un sapin immense et éteint, on réveille une petite lumière et on monte de branche en branche. Chaque niveau franchi allume ses guirlandes. Le sapin n'apparaît en entier qu'à la fin : c'est celui qu'on a soi-même allumé.
 
+**À voir ici : https://topelus.github.io/jusqu-a-l-etoile/**
+
 Projet réalisé pour le Christmas Dev Challenge 2026.
 
 ## La montée
@@ -14,6 +16,10 @@ Projet réalisé pour le Christmas Dev Challenge 2026.
 6. **L'étoile** : on l'allume, la caméra recule, tout le sapin apparaît.
 
 Un message de Noël attend à chaque niveau. Les interactions sont facultatives.
+
+**Ton vœu** : on peut confier son prénom et un vœu à la petite lumière. Elle les porte jusqu'en haut, puis les écrit en étoiles dans le ciel. Rien n'est envoyé ni enregistré. « Garder une photo » en fait une image à partager.
+
+**Clins d'œil au Bénin** : trois boules portent des emblèmes des rois du Danxomè, dans l'esprit des tentures d'Abomey (le requin de Béhanzin, l'ananas d'Agonglo, le bateau d'Agadja), et des maisons sur pilotis inspirées de Ganvié bordent la lagune au pied du sapin.
 
 **Commandes** : molette, doigt ou flèches du clavier. « Monter tout seul » fait la montée en 85 secondes environ, « Aller au sommet » y va directement. À la fin, on fait tourner le sapin en glissant, et « Offrir cette montée » crée un lien avec deux prénoms écrits sur l'étiquette du premier cadeau.
 

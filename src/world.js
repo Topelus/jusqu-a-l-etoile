@@ -2,11 +2,22 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { rng, clamp, lerp, material } from './core.js'
 
-export const hill = (x, z) => {
+const relief = (x, z) => {
   const r = Math.hypot(x, z)
   const k = clamp((r - 26) / 90)
   return k * k * (9 * Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.024) + 7 * Math.sin((x + z) * 0.013 + 2)) + clamp((r - 130) / 200) * 46
     + 0.22 * Math.sin(x * 0.42) * Math.cos(z * 0.37) + 0.12 * Math.sin(x * 1.1 + z * 0.7)
+}
+
+// Une lagune et ses maisons sur pilotis, clin d'œil à Ganvié
+export const LAGUNE = { x: -19.6, z: 61, r: 25 }
+const LH = relief(LAGUNE.x, LAGUNE.z)
+export const hill = (x, z) => {
+  const a = Math.atan2(z - LAGUNE.z, x - LAGUNE.x), d = Math.hypot(x - LAGUNE.x, z - LAGUNE.z) * (1 + 0.1 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7))
+  const h = relief(x, z), R = LAGUNE.r
+  if (d > R * 1.5) return h
+  const k = clamp((R * 1.5 - d) / (R * 0.5)), b = clamp((R - d) / (R * 0.3))
+  return lerp(h, LH, k * k * (3 - 2 * k)) - 15 * b * b * (3 - 2 * b)
 }
 
 export function buildWorld(tier) {
@@ -37,7 +48,7 @@ export function buildWorld(tier) {
           float a=smoothstep(0.,.035,b)*exp(-max(b,0.)*7.5)*ray*(.25+.75*vnoise(vec3(e*1.7+4.,uTime*.03)));
           c+=uAurora*a*mix(vec3(.08,.95,.52),vec3(.42,.22,.95),smoothstep(.0,.32,b))*.62;
         }
-        float m=dot(d,uMoonDir); c+=smoothstep(.99935,.9995,m)*vec3(1.5,1.45,1.3)*(.82+.18*vnoise(d*70.)) + pow(max(m,0.),220.)*.16*vec3(.6,.75,1.);
+        float m=dot(d,uMoonDir); c+=smoothstep(.9983,.9986,m)*vec3(1.35,1.28,1.1)*(.7+.3*vnoise(d*34.)) + pow(max(m,0.),150.)*.2*vec3(.6,.75,1.);
         c=mix(uFogC,c,uClear);
         gl_FragColor=vec4(c,1.); }`,
   }))
@@ -46,7 +57,7 @@ export function buildWorld(tier) {
   group.add(sky)
 
   // ---------- sol enneigé ----------
-  const ringG = new THREE.RingGeometry(0.1, 1, 96, 70)
+  const ringG = new THREE.RingGeometry(0.1, 1, tier.name === 'bas' ? 120 : 180, tier.name === 'bas' ? 76 : 100)
   {
     const p = ringG.attributes.position
     for (let i = 0; i < p.count; i++) {
@@ -90,9 +101,9 @@ export function buildWorld(tier) {
       #include <kit>
       void main(){
         vec3 n=normalize(vN);
-        vec3 alb=vK.x<.5?mix(vec3(.018,.045,.04),vec3(.42,.52,.68),smoothstep(.2,.8,n.y+vK.y)):vK.x<1.5?vec3(.13,.075,.05):vec3(.6,.7,.86);
+        vec3 alb=vK.x<.5?mix(vec3(.018,.045,.04),vec3(.42,.52,.68),smoothstep(.2,.8,n.y+vK.y)):vK.x<1.5?vec3(.13,.075,.05):vK.x<2.5?vec3(.6,.7,.86):mix(vec3(.3,.18,.07),vec3(.5,.55,.62),smoothstep(.5,.62,vP.y*.0+vK.y+n.y*.4));
         vec3 c=alb*(ambient(n)+uMoonC*max(0.,dot(n,uMoonDir)))*1.3;
-        if(vK.x>2.5) c=vec3(3.,1.55,.5)*vK.z;
+        if(vK.x>2.5&&vK.x<3.5) c=vec3(3.,1.55,.5)*vK.z;
         gl_FragColor=vec4(withFog(c,distance(cameraPosition,vP)),1.); }`,
   })
   const tag = (g, k, s = 0, e = 1) => {
@@ -132,6 +143,36 @@ export function buildWorld(tier) {
     mObj.position.set(x, hill(x, z) - 0.4, z); mObj.scale.setScalar(s); mObj.rotation.y = a + R.range(-0.7, 0.7); mObj.updateMatrix(); homes.setMatrixAt(i, mObj.matrix)
   }
   homes.frustumCulled = false; far.add(homes)
+
+  // ---------- la lagune ----------
+  {
+    const wy = LH - 0.55, B = (w, h, d, x, y, z, k, s, e) => tag(new THREE.BoxGeometry(w, h, d).translate(x, y, z), k, s, e)
+    const posts = []; for (const x of [-2.4, 0, 2.4]) for (const z of [-1.7, 1.7]) posts.push(B(0.2, 3.4, 0.2, x, 0.6, z, 1))
+    const cone = (r, h, y) => tag(new THREE.ConeGeometry(r, h, 4, 1).rotateY(Math.PI / 4).scale(1.18, 1, 0.92).translate(0, y, 0), 4)
+    const hut = mergeGeometries([...posts, B(6, 0.22, 4.4, 0, 2.2, 0, 1), B(4.3, 2.1, 3.1, -0.2, 3.3, 0, 1), cone(4.1, 2.7, 5.55),
+      ...[1.56, -1.56].flatMap((z) => [win(-1.4, 3.4, z, 0.8, 0.9), win(1.0, 3.4, z, 0.8, 0.9), win(-0.2, 3.1, z, 0.75, 1.4)]),
+      tag(new THREE.PlaneGeometry(0.9, 0.9).rotateY(Math.PI / 2).translate(1.97, 3.4, 0), 3), tag(new THREE.PlaneGeometry(0.9, 0.9).rotateY(Math.PI / 2).translate(-2.37, 3.4, 0), 3), tag(new THREE.SphereGeometry(0.2, 6, 5).translate(2.7, 2.9, 2), 3)])
+    const boat = mergeGeometries([tag(new THREE.SphereGeometry(1, 12, 6, 0, 6.2832, Math.PI / 2, Math.PI / 2).scale(3, 0.55, 0.55).translate(0, 0.35, 0), 1), B(0.32, 1.1, 0.3, -1.2, 1, 0, 1), tag(new THREE.SphereGeometry(0.2, 7, 5).translate(-1.2, 1.7, 0), 1), tag(new THREE.ConeGeometry(0.48, 0.3, 8).translate(-1.2, 1.92, 0), 4), B(0.07, 3.4, 0.07, -0.85, 1.5, 0.3, 1), tag(new THREE.SphereGeometry(0.24, 7, 5).translate(2.2, 0.95, 0), 3)])
+    const put = (geo, list) => {
+      const m = new THREE.InstancedMesh(geo, farMat(), list.length * 2); m.frustumCulled = false
+      list.forEach(([x, z, s, rot], i) => { for (const f of [1, -1]) { mObj.position.set(LAGUNE.x + x, wy, LAGUNE.z + z); mObj.scale.set(s, s * f, s); mObj.rotation.y = rot; mObj.updateMatrix(); m.setMatrixAt(i * 2 + (f < 0 ? 1 : 0), mObj.matrix) } }) // la seconde copie, renversée, fait le reflet
+      far.add(m)
+    }
+    put(hut, [[-9, 7, 1.3, 0.5], [3, 11, 1.15, -0.3], [11, 1, 1.3, 1.2], [-13, -4, 1.15, 0.9], [0, 1, 1.4, 0.2], [9, -9.5, 1.15, -0.6], [-4, -9.5, 1.25, 1.6]])
+    put(boat, [[-6, 0.5, 1, 0.9], [6, 5.5, 1, 2.4], [4, -5, 1.05, -0.4], [-9, -9.5, 1, 1.9]])
+    const water = new THREE.Mesh(new THREE.CircleGeometry(LAGUNE.r * 1.12, 48).rotateX(-Math.PI / 2), material({
+      transparent: true, uniforms: { uSkyG: skyU.uAurora, uHor2: skyU.uHor },
+      vertex: `varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragment: /* glsl */ `varying vec3 vP; uniform float uSkyG; uniform vec3 uHor2;
+        #include <kit>
+        void main(){ float d=distance(cameraPosition,vP); vec3 v=normalize(cameraPosition-vP);
+          float rip=vnoise(vec3(vP.x*.9,uTime*.35,vP.z*.9))*.6+vnoise(vec3(vP.x*2.6+4.,uTime*.6,vP.z*2.6))*.4;
+          float f=pow(1.-max(v.y,0.),4.);
+          vec3 c=vec3(.004,.011,.03)+uHor2*f*.55+vec3(.02,.2,.15)*uSkyG*f*(.15+.5*rip*rip)+vec3(1.,.6,.25)*uTreeGlow*smoothstep(.62,.9,rip)*.18;
+          gl_FragColor=vec4(withFog(c,d),.6+.22*rip); }`,
+    }))
+    water.position.set(LAGUNE.x, wy, LAGUNE.z); water.renderOrder = 5; far.add(water)
+  }
 
   // ---------- neige qui tombe / poussière dorée ----------
   const nS = tier.snow

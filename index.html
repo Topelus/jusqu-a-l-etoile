@@ -30,7 +30,10 @@
     <section id="intro">
       <h1>Jusqu’à l’étoile</h1>
       <p>Tu es tout petit, au pied d’un sapin immense et éteint. Une petite lumière dort dans la neige. Avec elle, tu vas l’allumer.</p>
-      <button id="wake" class="btn gold" type="button">Réveiller la petite lumière</button>
+      <div class="row">
+        <button id="wake" class="btn gold" type="button">Réveiller la petite lumière</button>
+        <button id="wish-open" class="btn" type="button">Lui confier un vœu</button>
+      </div>
     </section>
     <nav aria-label="Niveaux du sapin"><ol id="levels"></ol></nav>
     <p id="hint" aria-live="polite"></p>
@@ -44,17 +47,32 @@
     <section id="end" inert>
       <h2>Joyeux Noël</h2>
       <p>Ce sapin, c’est toi qui l’as allumé.</p>
-      <div class="row"><button id="offer-open" class="btn gold" type="button">Offrir cette montée</button><button id="down" class="btn" type="button">Redescendre</button></div>
+      <div class="row">
+        <button id="wish-late" class="btn gold" type="button">Écrire mon vœu dans le ciel</button>
+        <button id="photo" class="btn" type="button">Garder une photo</button>
+        <button id="offer-open" class="btn" type="button">Offrir cette montée</button>
+        <button id="down" class="btn" type="button">Redescendre</button>
+      </div>
     </section>
     <p id="live" class="sr" aria-live="polite"></p>
   </main>
+  <dialog id="wish" aria-labelledby="wish-t">
+    <form id="wish-form">
+      <h2 id="wish-t">Ton vœu de Noël</h2>
+      <p>La petite lumière l’emporte jusqu’à l’étoile, puis l’écrit dans le ciel. Il ne quitte pas ton appareil.</p>
+      <label>Ton prénom <input name="prenom" maxlength="18" autocomplete="given-name"></label>
+      <label>Ton vœu <input name="voeu" maxlength="80" autocomplete="off"></label>
+      <p id="wish-out" class="out" role="status"></p>
+      <div class="row"><button class="btn gold" type="submit">Confier mon vœu</button><button id="wish-close" class="btn" type="button">Fermer</button></div>
+    </form>
+  </dialog>
   <dialog id="offer" aria-labelledby="offer-t">
     <form id="offer-form">
       <h2 id="offer-t">Offrir cette montée</h2>
       <p>Les prénoms seront écrits sur l’étiquette du premier cadeau.</p>
       <label>Pour <input name="pour" maxlength="22" autocomplete="off"></label>
       <label>De la part de <input name="de" maxlength="22" autocomplete="off"></label>
-      <p id="offer-out" role="status"></p>
+      <p id="offer-out" class="out" role="status"></p>
       <div class="row"><button class="btn gold" type="submit">Créer le lien</button><button id="offer-close" class="btn" type="button">Fermer</button></div>
     </form>
   </dialog>

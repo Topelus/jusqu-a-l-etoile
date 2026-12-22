@@ -10,16 +10,16 @@ const besidePath = (y, lat, up) => {
 }
 const RED = 0xc4101c, GOLD = 0xf0a52a, DEEP = 0x7d0a18, PEARL = 0xf4e6d2
 export const heroBalls = [
-  [8.0, -3.5, 0.6, 1.25, GOLD, 0], [9.0, 3.3, 0.2, 1.05, RED, 0], [10.0, -3.6, 1.6, 0.8, DEEP, 2],
-  [13.2, 3.4, 0.4, 1.3, RED, 0], [14.3, -3.5, 0.3, 1.2, GOLD, 1], [15.5, 3.2, 0.5, 0.95, PEARL, 2], [16.6, -3.3, 0.8, 1.15, RED, 3],
-  [19.6, 3.2, 0.2, 0.9, 0x0f7a55, 0], [25.0, -3.2, 0.4, 0.95, 0x1c4fc4, 0], [27.4, 3.2, 0.2, 0.9, 0xb0186a, 2],
+  [8.0, -3.5, 0.6, 1.25, GOLD, 6], [9.0, 3.3, 0.2, 1.05, RED, 0], [10.0, -3.6, 1.6, 0.8, DEEP, 2],
+  [13.2, 3.4, 0.4, 1.3, RED, 0], [14.3, -3.5, 0.3, 1.2, GOLD, 1], [15.5, 3.2, 0.5, 1.05, PEARL, 5], [16.6, -3.3, 0.8, 1.15, RED, 3],
+  [19.6, 3.2, 0.2, 0.9, 0x0f7a55, 0], [25.0, -3.2, 0.4, 1.0, 0x1c4fc4, 6], [27.4, 3.2, 0.2, 0.9, 0xb0186a, 2],
   [37.4, -3.0, 0.2, 0.8, 0xd23a5c, 0], [42.6, -2.7, 0.9, 0.75, 0x9fd0ff, 0], [50.4, -2.9, 0.3, 0.7, 0xd8ecff, 2],
 ].map(([y, lat, up, r, color, kind]) => ({ ...besidePath(y, lat, up), r, color, kind }))
 
 // Deux boules à portée de main de part et d'autre du message du niveau 2
 {
   const s = stations[1]
-  for (const [x, y, z, r, color, kind] of [[-2.75, 0.75, 0.2, 0.92, GOLD, 0], [2.7, -0.55, -0.1, 0.86, GOLD, 3], [2.5, 1.7, 1.4, 0.62, RED, 0], [-2.3, -1.45, 0.9, 0.6, RED, 2]]) {
+  for (const [x, y, z, r, color, kind] of [[-2.75, 0.75, 0.2, 1.0, GOLD, 4], [2.7, -0.55, -0.1, 0.86, GOLD, 3], [2.5, 1.7, 1.4, 0.62, RED, 0], [-2.3, -1.45, 0.9, 0.6, RED, 2]]) {
     const b = s.msg.clone().addScaledVector(s.right, x).addScaledVector(s.dir, z); b.y += y
     heroBalls.push({ a: s.pos, b, r, color, kind })
   }

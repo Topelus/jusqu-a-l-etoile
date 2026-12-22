@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { clamp } from './core.js'
 import { STAR, stations, nearestOnPath } from './path.js'
+import { ART } from './art.js'
 
 // Toutes les interactions sont facultatives : la montée ne dépend jamais d'elles.
 export function buildPlay(ctx) {
-  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced } = ctx
+  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa } = ctx
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), prevDir = new THREE.Vector3(), sph = new THREE.Sphere(), hit = new THREE.Vector3()
   const snowy = tree.sprigs.filter((s) => s.cy > 37 && s.cy < 57 && !s.hidden && nearestOnPath(tmp.set(s.cx, s.cy, s.cz), 8).d < 8)
   const moving = new Set()
@@ -53,6 +54,8 @@ export function buildPlay(ctx) {
     // niveau 6
     if (S.p > 0.83 && S.ignited === null && near(r, STAR, 2.4)) { id = 'star'; if (tap) ignite() }
     if (!S.awake && near(r, guidePos, 0.6)) { id = 'guide'; if (tap) wake(true) }
+    // le traîneau : un clic, et il lâche une pluie d'étincelles
+    if (!id && santa.group.visible && near(r, santa.pos, santa.len * 0.34)) { id = 'santa'; if (tap) { audio.sleigh(3); parts.burst(santa.pos, 70, santa.len * 0.32, { s: santa.len * 0.016, life: 2.4, g: -3 }); ui.toast('Ho ho ho ! Joyeux Noël !') } }
     // clochettes, sucres d'orge
     if (!id) for (const b of orn.bellItems) if (b.g.position.distanceTo(r.origin) < 14 && near(r, tmp.copy(b.p), 0.29)) { id = 'bell' + b.i; if (tap || hoverId !== id) ring(b, b.i, tap); break }
     if (!id) for (const c of orn.caneItems) if (c.p.distanceTo(r.origin) < 14 && near(r, tmp.copy(c.p), 0.75)) { id = 'cane' + c.i; if (tap || hoverId !== id) { c.v += 3.5; c.lit = 0.35; audio.cane(c.i); ui.done(3) } break }
@@ -62,7 +65,7 @@ export function buildPlay(ctx) {
     // boules
     if (!id) {
       const b = ballHit(r)
-      if (b) { id = 'ball' + orn.balls.indexOf(b); if (tap) pushBall(b, r.direction, 1.5); else if (hoverId !== id && sp > 1) pushBall(b, tmp.copy(r.direction).sub(prevDir).multiplyScalar(6).clampLength(0, 1), 0.7); if (S.level === 1) ui.done(1) }
+      if (b) { id = 'ball' + orn.balls.indexOf(b); if (tap) { pushBall(b, r.direction, 1.5); if (b.kind > 3) ui.toast(ART[b.kind - 4]) } else if (hoverId !== id && sp > 1) pushBall(b, tmp.copy(r.direction).sub(prevDir).multiplyScalar(6).clampLength(0, 1), 0.7); if (S.level === 1) ui.done(1) }
     }
     // ampoules entremêlées
     if (S.level === 2 || S.level === 1) {

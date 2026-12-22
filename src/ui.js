@@ -27,7 +27,25 @@ export function buildUI(on) {
   $('#auto').addEventListener('click', on.auto)
   $('#sound').addEventListener('click', on.sound)
   $('#down').addEventListener('click', on.down)
-  let cur = -1, st = -1, hintKey = '', toastUntil = 0, isFinal = false, lvlAt = 0
+  // le vœu confié à la petite lumière
+  const wd = $('#wish')
+  for (const id of ['#wish-open', '#wish-late']) $(id).addEventListener('click', () => wd.showModal())
+  $('#wish-close').addEventListener('click', () => wd.close())
+  $('#wish-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const f = new FormData(e.target), v = (k) => String(f.get(k)).replace(/\s+/g, ' ').trim()
+    if (!v('prenom') && !v('voeu')) { $('#wish-out').textContent = 'Écris au moins ton prénom ou ton vœu.'; return }
+    $('#wish-out').textContent = ''; wd.close(); on.wish(v('prenom'), v('voeu'))
+    said = [v('prenom'), v('voeu')].filter(Boolean).join(' : ')
+    if (isFinal) live.textContent = `Dans le ciel, ton vœu s’écrit en étoiles. ${said}`
+    $('#wish-late').textContent = 'Changer mon vœu'; $('#wish-late').classList.remove('gold'); $('#photo').classList.add('gold')
+  })
+  $('#photo').addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true
+    try { const m = await on.photo(); if (m) { b.textContent = m; setTimeout(() => { b.textContent = 'Garder une photo' }, 3200) } } catch (err) { console.error(err); b.textContent = 'La photo a échoué' }
+    b.disabled = false
+  })
+  let cur = -1, st = -1, hintKey = '', toastUntil = 0, isFinal = false, lvlAt = 0, said = ''
 
   // offrir la montée : un lien avec deux prénoms sur l'étiquette du premier cadeau
   const dlg = $('#offer'), out = $('#offer-out')
@@ -54,7 +72,7 @@ export function buildUI(on) {
       if (s.lvl !== cur) { cur = s.lvl; lvlAt = s.t; items.forEach((li, i) => { li.classList.toggle('cur', i === cur); li.firstChild.toggleAttribute('aria-current', i === cur) }) }
       if (s.station !== st) { st = s.station; if (st >= 0) live.textContent = `Message du niveau ${st + 1} : ${TEXTS[st]}` }
       const fin = s.r > 0.93
-      if (fin !== isFinal) { isFinal = fin; body.classList.toggle('final', fin); $('#end').inert = !fin; if (fin) live.textContent = `Joyeux Noël. ${FINAL_TEXT}` }
+      if (fin !== isFinal) { isFinal = fin; body.classList.toggle('final', fin); $('#end').inert = !fin; if (fin) live.textContent = `Joyeux Noël. ${FINAL_TEXT}${said ? ` Dans le ciel, ton vœu s’écrit en étoiles. ${said}` : ''}` }
       body.classList.toggle('revealing', s.r > 0.02)
       if (performance.now() < toastUntil) return
       let key = ''

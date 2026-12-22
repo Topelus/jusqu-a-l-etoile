@@ -8,6 +8,8 @@ import { buildBulbs } from './lights.js'
 import { buildWorld, hill } from './world.js'
 import { buildOrnaments, buildParticles, buildGuide } from './ornaments.js'
 import { buildMessages, TEXTS, FINAL_TEXT } from './messages.js'
+import { buildWish, buildSanta } from './sky.js'
+import { takePhoto } from './photo.js'
 import { keepouts } from './layout.js'
 import { Post } from './post.js'
 import { buildUI } from './ui.js'
@@ -49,20 +51,27 @@ async function start() {
   const guide = buildGuide()
   mark('décorations')
   const messages = buildMessages(renderer, dedication); mark('messages')
-  scene.add(tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group)
+  const wish = buildWish(), santa = buildSanta(parts)
+  const aside = stations.map((s) => { // de quel côté du chemin se trouve chaque message, et à quelle distance
+    let best = 1e9, bu = s.u; const q = new THREE.Vector3()
+    for (let u = s.u; u < s.u + 0.09; u += 0.0005) { at(u, q); const d = Math.hypot(q.x - s.msg.x, q.z - s.msg.z); if (d < best) { best = d; bu = u } }
+    const f = at(bu + 0.004).sub(at(bu - 0.004)).setY(0).normalize(), c = at(bu), side = new THREE.Vector3(-f.z, 0, f.x), g = (s.msg.x - c.x) * side.x + (s.msg.z - c.z) * side.z
+    return { dir: side.multiplyScalar(g < 0 ? -1 : 1), gap: Math.abs(g) }
+  })
+  scene.add(wish.group, santa.group, tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group)
   for (const g of [tree.group, bulbs.group, world.group, orn.giftMesh]) g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false })
   const post = new Post(renderer, tier), F = post.final.uniforms
 
   // ---------- dimensions ----------
   let dpr = Math.min(devicePixelRatio || 1, tier.dpr), W = 0, Hh = 0
+  const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; U.uMoonDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));  camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
   function resize(force) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
     if (!force && w === W && h === Hh) return
     W = w; Hh = h
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false)
     post.setSize(Math.max(2, Math.round(w * dpr)), Math.max(2, Math.round(h * dpr)))
-    camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix()
-    messages.fit(camera)
+    lens(w, h); messages.fit(camera)
   }
   resize(true); addEventListener('resize', () => resize())
 
@@ -99,6 +108,14 @@ async function start() {
     sound: () => audio.toggle(),
     down: () => { travel(0.0001, 6) },
     star: () => ignite(),
+    wish: (name, text) => { // confié au départ, il voyage avec la petite lumière ; confié à la fin, il s'écrit aussitôt
+      audio.gesture(); wish.set(name, text); document.body.classList.toggle('has-wish', wish.has)
+      if (!wish.has) return
+      parts.burst(guidePos, 70, 2.4, { life: 2, s: 0.05, c: [1.8, 0.7, 0.75] })
+      if (!S.awake) wake(true)
+      if (S.p < CLIMB_END) ui.toast('La petite lumière porte ton vœu')
+    },
+    photo: async () => photo(),
   })
   audio.onchange = (m) => ui.setSound(m)
 
@@ -124,6 +141,18 @@ async function start() {
     bulbs.startFinale(S.t); ui.lit(5); audio.star()
     parts.burst(STAR, 140, 6, { life: 2.6, s: 0.09, g: -1.2 })
     if (reduced.matches) scrollToP(1); else setAuto({ kind: 'reveal', from: Math.max(scrollP(), CLIMB_END), t: 0 })
+  }
+
+  async function photo() {
+    const w = 1080, h = 1350, keep = { W, Hh, dpr }
+    S.photo = true
+    const setup = (a, b, r) => { W = a; Hh = b; dpr = r; renderer.setPixelRatio(1); renderer.setSize(a, b, false); post.setSize(a, b); lens(a, b) }
+    let shot
+    try {
+      setup(w, h, 1); moved.set(1e3, 0, 0); update(0); moved.set(1e3, 0, 0); update(0); post.render(scene, camera)
+      shot = document.createElement('canvas'); shot.width = w; shot.height = h; shot.getContext('2d').drawImage(canvas, 0, 0, w, h)
+    } finally { S.photo = false; dpr = keep.dpr; W = Hh = 0; resize(true); moved.set(1e3, 0, 0); update(0); draw() }
+    return takePhoto(shot)
   }
 
   // ---------- défilement ----------
@@ -200,12 +229,13 @@ async function start() {
     if (r > 0) {
       const wide = camera.aspect > 1.15
       const tanH = Math.tan((camera.fov * Math.PI) / 360)
-      const D = Math.max(39 / tanH, (wide ? 0 : 25) / (tanH * camera.aspect))
+      const roomy = !wide && (wish.has || S.photo) // en portrait, on recule un peu pour laisser le ciel au vœu
+      const D = Math.max(39 / tanH, (wide ? 0 : 25) / (tanH * camera.aspect)) * (roomy ? (S.photo ? 1.3 : 1.22) : 1)
       const az = 13.6 + 0.9 * k + (S.orbit + Math.sin(t * 0.09) * 0.22 * smooth(0.95, 1, r))
       const rad = lerp(9, D, Math.pow(k, 1.7)), y = lerp(62.4, 15, smooth(0.08, 1, k))
       v1.set(Math.sin(az) * rad, y, Math.cos(az) * rad); v2.set(0, lerp(STAR.y, 32.5, smooth(0, 0.92, k)), 0)
       cam.pos.copy(v1); cam.look.copy(v2)
-      if (wide) vx = -0.17 * smooth(0.55, 1, k); else vy = -0.075 * smooth(0.55, 1, k)
+      if (wide) vx = -0.17 * smooth(0.55, 1, k); else vy = (roomy ? -0.13 : -0.075) * smooth(0.55, 1, k)
     }
     if (!reduced.matches) {
       cam.ptrS.x = damp(cam.ptrS.x, cam.ptr.x, 3, dt); cam.ptrS.y = damp(cam.ptrS.y, cam.ptr.y, 3, dt)
@@ -237,6 +267,7 @@ async function start() {
     guide.g.position.copy(guidePos)
     const gk = lerp(0.16 + 0.07 * Math.sin(t * 2.2), 1, S.awakeK) * (S.ignited !== null ? 1 - smooth(0.4, 1.1, t - S.ignited) : 1)
     guide.set(gk); guide.g.visible = gk > 0.01
+    if (wish.has && gk > 0.1 && Math.random() < dt * 16) parts.emit(v3.set(Math.sin(t * 4.2) * 0.3, Math.cos(t * 3.1) * 0.22, Math.cos(t * 4.2) * 0.3).add(guidePos), v2.randomDirection().multiplyScalar(0.12), { life: 1.1, s: 0.034, g: -0.1, c: [2.2, 0.75, 0.8] })
     if (S.awake && gk > 0.1 && Math.random() < dt * (22 + speed * 60)) parts.emit(guidePos, v3.randomDirection().multiplyScalar(0.25), { life: 1.3, s: 0.026, g: -0.25 })
 
     // allumage des niveaux au passage
@@ -272,6 +303,15 @@ async function start() {
     orn.star.glow.material.uniforms.uSize.value = lerp(8, 17, k)
     orn.star.mesh.rotation.y = 13.6 + 0.9 * k + (reduced.matches ? 0 : Math.sin(t * 0.5) * 0.14)
 
+    if (r > 0.9 && S.moonPass) { S.moonPass = false; santa.F.next = Math.min(santa.F.next, t + (wish.has ? 5 : 2)) }
+    // le ciel : traîneau devant la lune près de la cime, puis au-dessus du sapin illuminé
+    if (!reduced.matches && !S.photo && !santa.F.on && t > santa.F.next) {
+      if (p > 0.742 && p < 0.815) { const m = U.uMoonDir.value; santa.fly({ az: Math.atan2(m.x, m.z), el: Math.asin(m.y) - 0.01, sweep: 0.5, dur: 9, len: camera.aspect > 1.15 ? 52 : 40, arch: 0.02 }); S.moonPass = true; audio.sleigh(8) }
+      else if (r > 0.97) { const wide = camera.aspect > 1.15; santa.fly({ az: 14.5 + Math.PI + S.orbit, el: wide ? 0.3 : 0.27, sweep: wide ? 0.95 : 0.5, dur: wide ? 15 : 12, len: wide ? 46 : 38, arch: 0.07, dir: santa.F.passes % 2 ? -1 : 1 }); audio.sleigh(9) }
+    }
+    santa.update(dt, t, camera)
+    if (wish.update(t, r, camera, W, Hh, reduced.matches || S.photo)) audio.wish()
+
     // décorations
     orn.updateBalls(t, Math.min(dt, 0.033), false)
     for (const it of [...orn.bellItems, ...orn.caneItems]) {
@@ -279,6 +319,10 @@ async function start() {
       it.g.rotation.z = it.a + (it.lean || 0) + (reduced.matches ? 0 : Math.sin(t * 0.9 + it.i) * 0.02); it.m.material.uniforms.uLit.value = it.lit * 0.9 + (it.hint || 0) * (0.35 + 0.3 * Math.sin(t * 5))
     }
     for (const it of orn.flakeItems) { it.spin = Math.max(0, it.spin - dt * 0.9 * (0.3 + it.spin)); it.ang = (it.ang || 0) + it.spin * dt * 5; it.m.rotation.y = it.base + it.ang + Math.sin(t * 0.4 + it.r * 9) * 0.35 }
+    messages.items.forEach((m, i) => { // une fois lu, le message s'écarte pour laisser passer la caméra
+      const a = aside[i], d = Math.hypot(cam.pos.x - stations[i].msg.x, cam.pos.z - stations[i].msg.z), k = 1 - smooth(1.9, 4.1, d)
+      m.pivot.position.copy(stations[i].msg).addScaledVector(a.dir, Math.max(0, m.w * 0.5 * m.pivot.scale.x + 0.75 - a.gap) * k); m.pivot.position.y += 0.5 * k
+    })
     messages.items.forEach((m, i) => { m.vel += (-26 * m.swing - 1.7 * m.vel) * Math.min(dt, 0.033); m.swing += m.vel * Math.min(dt, 0.033); m.g.rotation.z = m.swing * 0.5 + (reduced.matches ? 0 : Math.sin(t * 0.7 + i) * 0.012); m.g.rotation.x = m.swing; m.show(smooth(0.1, 0.75, stationWeight(i, u)) * (r > 0 ? 0 : 1)); m.pivot.visible = r < 0.3 && m.pivot.position.distanceToSquared(cam.pos) < 1200 })
     play?.update(dt, t, u, p, lvl)
     parts.update(dt)
@@ -313,7 +357,7 @@ async function start() {
 
   // ---------- interactions ----------
   const { buildPlay } = await import('./play.js')
-  const play = buildPlay({ canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced })
+  const play = buildPlay({ canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa })
 
   // ---------- qualité adaptative ----------
   let acc = 0, cnt = 0, slow = 0, js = 0
@@ -356,7 +400,7 @@ async function start() {
   setTimeout(() => { $('#loader').classList.add('gone'); setTimeout(() => $('#loader').remove(), 900) }, 120)
 
   if (import.meta.env.DEV) {
-    window.D = { marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
+    window.D = { aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
       // avance la simulation sans attendre l'horloge, pour vérifier chaque niveau
       go(p, secs = 3) { running = false; S.awake || wake(); setAuto(null); scrollToP(p); S.target = p; S.p = p; for (let i = 0; i < secs * 30; i++) { scrollToP(p); S.p = p; update(1 / 30) } for (let i = 0; i < 7; i++) reflections(); draw() },
       run() { running = true },

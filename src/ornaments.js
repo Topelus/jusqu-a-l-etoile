@@ -4,6 +4,7 @@ import { U, rng, clamp, lerp, smooth, material } from './core.js'
 import { STAR, nearestOnPath, stations, distToSegment, uOfY } from './path.js'
 import { heroBalls, bells, canes, flakes, gifts } from './layout.js'
 import { hill } from './world.js'
+import { artAtlas } from './art.js'
 
 const lin = (h) => new THREE.Color(h)
 
@@ -79,7 +80,7 @@ export function buildOrnaments(tier, tips, renderer, scene) {
   const giftMesh = new THREE.Mesh(mergeGeometries(parts), propMaterial()); group.add(giftMesh)
 
   // ---------- boules ----------
-  const list = heroBalls.map((h) => ({ p: h.b.clone(), r: h.r, color: lin(h.color), kind: h.kind, hero: true, string: Math.max(1.2, h.r * 1.4) }))
+  const list = heroBalls.map((h) => ({ p: h.b.clone(), r: h.r, color: lin(h.color), kind: h.kind, hero: true, face: h.kind > 3 ? Math.atan2(h.a.x - h.b.x, h.a.z - h.b.z) : null, string: Math.max(1.2, h.r * 1.4) }))
   const COLORS = [0xc4101c, 0xc4101c, 0xf0a52a, 0xf0a52a, 0x7d0a18, 0xf4e6d2, 0x0f7a55, 0xd8ecff]
   const cand = tips.filter((t) => t.p.y > 5 && t.p.y < 58)
   let guard = 0
@@ -91,16 +92,17 @@ export function buildOrnaments(tier, tips, renderer, scene) {
     if (stations.some((s) => distToSegment(p, s.pos, s.msg) < r + 1.9)) continue
     list.push({ p, r, color: lin(R.pick(COLORS)), kind: R() < 0.55 ? 0 : R.pick([1, 2, 3]), hero: false, string: 0.5 })
   }
-  list.forEach((b) => { b.ax = 0; b.az = 0; b.vx = 0; b.vz = 0; b.pivot = b.p.clone(); b.pivot.y += b.r + b.string; b.ph = R() * 6; b.now = b.p.clone() })
+  list.forEach((b) => { b.ax = 0; b.az = 0; b.vx = 0; b.vz = 0; b.pivot = b.p.clone(); b.pivot.y += b.r + b.string; b.ph = b.face ?? R() * 6; b.now = b.p.clone() })
   const n = list.length
   const inst = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; group.add(m); return m }
   const ballGeo = new THREE.SphereGeometry(1, 40, 28)
   const cols = new Float32Array(n * 4); list.forEach((b, i) => cols.set([b.color.r, b.color.g, b.color.b, b.kind], i * 4))
   ballGeo.setAttribute('iK', new THREE.InstancedBufferAttribute(cols, 4))
   const ballMesh = inst(ballGeo, material({
+    uniforms: { uArt: { value: artAtlas() } },
     vertex: /* glsl */ `attribute vec4 iK; varying vec3 vP,vN,vO; varying vec4 vK;
       void main(){ vO=position; vec4 w=instanceMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(instanceMatrix)*normal); vK=iK; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragment: /* glsl */ `varying vec3 vP,vN,vO; varying vec4 vK; uniform samplerCube uEnv;
+    fragment: /* glsl */ `varying vec3 vP,vN,vO; varying vec4 vK; uniform samplerCube uEnv; uniform sampler2D uArt;
       #include <kit>
       void main(){
         vec3 n=normalize(vN), v=normalize(cameraPosition-vP); float d=distance(cameraPosition,vP);
@@ -108,6 +110,7 @@ export function buildOrnaments(tier, tips, renderer, scene) {
         if(k>.5&&k<1.5){ rough=3.2; } // satinée
         else if(k>1.5&&k<2.5){ // pailletée
           float g=hash1(floor(vO*46.)); n=normalize(n+(vec3(g,hash1(floor(vO*46.)+3.),hash1(floor(vO*46.)+8.))-.5)*.75*smoothstep(26.,5.,d)); rough=2.; }
+        else if(k>3.5){ rough=2.6; float u=fract(atan(vO.x,vO.z)/3.14159+.5), w=asin(clamp(vO.y,-1.,1.))/1.72+.5; col=(w>.004&&w<.996)?pow(texture2D(uArt,vec2((k-4.+clamp(u,.002,.998))/3.,w)).rgb,vec3(2.2)):vec3(.62,.36,.06); }
         else if(k>2.5){ float a=atan(vO.x,vO.z); float z=abs(fract(a*1.2732+ .5)-.5)*.34; float band=smoothstep(.022,.0,abs(abs(vO.y+z-.08)-.2)-.03); col=mix(col,vec3(1.,.78,.36),band); }
         vec3 r=reflect(-v,n); float fr=pow(1.-max(dot(n,v),0.),3.);
         vec3 env=textureCube(uEnv,r,rough).rgb;
