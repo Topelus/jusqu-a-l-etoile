@@ -5,7 +5,7 @@ import { STAR, nearestOnPath, stations, distToSegment, uOfY, samples } from './p
 import { heroBalls, bells, canes, flakes, gifts } from './layout.js'
 import { hill } from './world.js'
 import { artAtlas } from './art.js'
-import { calebasseGeometry, calebasseMaterial, gankoguiGeometry, masqueGeometry } from './benin.js'
+import { calebasseGeometry, calebasseMaterial, gankoguiGeometry, masqueGeometry, recadeGeometry } from './benin.js'
 
 const lin = (h) => new THREE.Color(h)
 
@@ -24,7 +24,6 @@ const propFrag = /* glsl */ `
     else if(pat>4.5){ // pagne : rosaces et pois
       vec3 an=abs(n); vec2 u=an.y>.6?vL.xz:an.x>an.z?vL.zy:vL.xy; u*=1.35; u.x+=.5*mod(floor(u.y),2.); vec2 f=fract(u)-.5; float r=length(f), t=atan(f.y,f.x);
       alb=mix(vC,vC2,smoothstep(.02,.0,abs(r-.36-.035*cos(t*10.))-.03)); alb=mix(alb,vec3(.93,.58,.08),smoothstep(.02,.0,r-.2-.05*cos(t*6.))); alb=mix(alb,vC2,smoothstep(.02,.0,r-.09)); alb=mix(alb,vec3(.95,.86,.7),smoothstep(.02,.0,length(abs(f)-.5)-.09)); }
-    else if(pat>3.5) { float s=fract(vL.x); alb=mix(vec3(.72,.012,.025),vec3(.92,.88,.84),smoothstep(.46,.5,s)*smoothstep(1.,.96,s)); }
     vec3 l=baseLight(vP,n,.35);
     vec3 env=textureCube(uEnv,reflect(-v,n),metal>.5?1.2:2.5).rgb;
     float fr=pow(1.-max(dot(n,v),0.),4.);
@@ -154,7 +153,7 @@ export function buildOrnaments(tier, tips, renderer, scene) {
   }
   updateBalls(0, 0.001, true)
 
-  // ---------- clochettes et sucres d'orge ----------
+  // ---------- clochettes, récades, gankogui et masque ----------
   const prof = [[0.001, 0.3], [0.09, 0.295], [0.15, 0.25], [0.175, 0.12], [0.19, -0.02], [0.225, -0.13], [0.285, -0.2], [0.28, -0.225], [0.24, -0.2], [0.17, -0.02], [0.12, 0.2], [0.001, 0.25]].map((a) => new THREE.Vector2(...a))
   const bellGeo = mergeGeometries([
     paint(new THREE.LatheGeometry(prof, 28), 0xf2b03c, { metal: 1 }),
@@ -166,14 +165,9 @@ export function buildOrnaments(tier, tips, renderer, scene) {
   const mkSwing = (geo, p, extra) => { const m = new THREE.Mesh(geo, propMaterial()); const g = new THREE.Group(); g.position.copy(p); g.add(m); m.position.y = -0.3; g.position.y += 0.3; group.add(g); return { g, m, p, a: 0, v: 0, lit: 0, ...extra } }
   const face = Math.atan2(-stations[3].dir.x, -stations[3].dir.z)
   const bellItems = bells.map((b) => { const k = lerp(1.12, 0.86, b.i / 4); const it = mkSwing(bellGeo, b.p, { i: b.i, r: 0.32 }); it.g.rotation.y = face; it.g.scale.setScalar(k); return it })
-  const caneCurve = new THREE.CatmullRomCurve3([[0, -1.25, 0], [0, -0.6, 0], [0, 0.1, 0], [0, 0.55, 0], [0.12, 0.88, 0], [0.42, 1.02, 0], [0.7, 0.86, 0], [0.8, 0.55, 0]].map((a) => new THREE.Vector3(...a)))
-  const caneGeo = mergeGeometries([
-    paint(new THREE.TubeGeometry(caneCurve, 60, 0.13, 14), 0xffffff, { pat: 4, local: (p, i, uv) => [uv.getX(i) * 6.5 + uv.getY(i), 0, 0] }),
-    paint(new THREE.SphereGeometry(0.13, 12, 8).translate(0, -1.25, 0), 0xc4101c), paint(new THREE.SphereGeometry(0.13, 12, 8).translate(0.8, 0.55, 0), 0xe8e0d8),
-    ...bowGeometry(0.34, 0x0f7a45).map((g) => g.translate(0, -0.2, 0.14)),
-  ])
-  const gongGeo = gankoguiGeometry(), masqueGeo = masqueGeometry()
-  const caneItems = canes.map((c, i) => { const it = mkSwing(c.kind === 'gong' ? gongGeo : c.kind === 'masque' ? masqueGeo : caneGeo, c.p, { i, r: 0.8, kind: c.kind }); it.g.rotation.y = Math.atan2(c.a.x - c.p.x, c.a.z - c.p.z) + (i % 2 ? 0.3 : -0.3); it.lean = c.kind ? 0 : i % 2 ? 0.16 : -0.16; if (c.kind) { const n = samples.reduce((m, q, j) => (q.distanceToSquared(c.a) < samples[m].distanceToSquared(c.a) ? j : m), 0); let j = n; while (j > 0 && samples[j].distanceTo(c.a) < 6) j--; it.g.rotation.y = Math.atan2(samples[j].x - c.p.x, samples[j].z - c.p.z) } /* tourné vers celui qui monte */ it.g.scale.setScalar(i >= canes.length - 2 ? 0.8 : 1); return it })
+  const gongGeo = gankoguiGeometry(), masqueGeo = masqueGeometry(), recades = [0, 1, 2].map(recadeGeometry)
+  let nR = 0
+  const caneItems = canes.map((c, i) => { const modele = c.kind ? 0 : nR++ % 3, it = mkSwing(c.kind === 'gong' ? gongGeo : c.kind === 'masque' ? masqueGeo : recades[modele], c.p, { i, r: 0.8, kind: c.kind ?? 'recade', modele }); it.g.rotation.y = Math.atan2(c.a.x - c.p.x, c.a.z - c.p.z) + (i % 2 ? 0.3 : -0.3); it.lean = c.kind ? 0 : i % 2 ? 0.16 : -0.16; if (c.kind) { const n = samples.reduce((m, q, j) => (q.distanceToSquared(c.a) < samples[m].distanceToSquared(c.a) ? j : m), 0); let j = n; while (j > 0 && samples[j].distanceTo(c.a) < 6) j--; it.g.rotation.y = Math.atan2(samples[j].x - c.p.x, samples[j].z - c.p.z) } /* tourné vers celui qui monte */ it.g.scale.setScalar(i >= canes.length - 2 ? 0.8 : 1); if (c.miroir) it.m.scale.x = -1; return it })
 
   // ---------- calebasses ajourées ----------
   const flakeGeo = calebasseGeometry(), corde = paint(new THREE.CylinderGeometry(0.016, 0.016, 2.6, 4).translate(0, 2.3, 0), 0xd8a548), cordeMat = propMaterial()

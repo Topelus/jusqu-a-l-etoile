@@ -2,10 +2,11 @@ import * as THREE from 'three'
 import { clamp } from './core.js'
 import { STAR, stations, nearestOnPath } from './path.js'
 import { ART } from './art.js'
+import { RECADES } from './benin.js'
 
 // Toutes les interactions sont facultatives : la montée ne dépend jamais d'elles.
 export function buildPlay(ctx) {
-  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give } = ctx
+  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give, monuments } = ctx
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), prevDir = new THREE.Vector3(), sph = new THREE.Sphere(), hit = new THREE.Vector3()
   const tmp3 = new THREE.Vector3()
   const buissons = tree.sprigs.filter((s) => s.cy > 37 && s.cy < 57 && !s.hidden && nearestOnPath(tmp.set(s.cx, s.cy, s.cz), 8).d < 8)
@@ -58,9 +59,9 @@ export function buildPlay(ctx) {
     if (!id && santa.group.visible && near(r, santa.pos, santa.len * 0.34)) { id = 'santa'; if (tap) { audio.sleigh(3); parts.burst(santa.pos, 70, santa.len * 0.32, { s: santa.len * 0.016, life: 2.4, g: -3 }); ui.toast('Ho ho ho ! Joyeux Noël !') } }
     // les personnages : un clic, ils sautillent et tendent la main
     if (!id && S.awake) for (const it of dolls.items) if (it.center.distanceTo(r.origin) < 11 && near(r, it.center, 0.62)) { id = 'doll' + it.i; if (tap) { it.hop = 1; it.lit = 0.5; audio.cane(it.i + 2); if (!give(it.i)) ui.toast(dolls.phrase(it.i)) } break }
-    // clochettes, sucres d'orge, gankogui, masque
+    // clochettes, récades, gankogui, masque
     if (!id) for (const b of orn.bellItems) if (b.g.position.distanceTo(r.origin) < 14 && near(r, tmp.copy(b.p), 0.29)) { id = 'bell' + b.i; if (tap || hoverId !== id) ring(b, b.i, tap); break }
-    if (!id) for (const c of orn.caneItems) if (c.p.distanceTo(r.origin) < 14 && near(r, tmp.copy(c.p), 0.75)) { id = 'cane' + c.i; if (tap || hoverId !== id) { c.v += 3.5; c.lit = 0.35; if (c.kind === 'gong') audio.gong(); else audio.cane(c.i); if (tap && c.kind) ui.toast(c.kind === 'gong' ? 'Le gankogui, la double cloche qui mène la danse' : 'Masque Guèlèdè, qui rend hommage aux mères'); ui.done(3) } break }
+    if (!id) for (const c of orn.caneItems) if (c.p.distanceTo(r.origin) < 14 && near(r, tmp.copy(c.p), 0.75)) { id = 'cane' + c.i; if (tap || hoverId !== id) { c.v += 3.5; c.lit = 0.35; if (c.kind === 'gong') audio.gong(); else audio.cane(c.i); if (tap) ui.toast(c.kind === 'recade' ? RECADES[c.modele] : c.kind === 'gong' ? 'Le gankogui, la double cloche qui mène la danse' : 'Masque Guèlèdè, qui rend hommage aux mères'); ui.done(3) } break }
     if (!id) for (const f of orn.flakeItems) if (f.p.distanceTo(r.origin) < 14 && near(r, f.p, f.r)) { id = 'fl' + f.p.x; if (tap || hoverId !== id) { f.spin = Math.min(3, f.spin + 1.6); audio.flake(f.r) } break }
     // message : il se balance
     if (!id) for (const m of messages.items) if (m.pivot.position.distanceTo(r.origin) < 9 && near(r, m.pivot.position, 1.25)) { if (tap) { m.vel += 1.1; audio.ball(1.4, 0.4); id = 'msg' } break }
@@ -68,6 +69,12 @@ export function buildPlay(ctx) {
     if (!id) {
       const b = ballHit(r)
       if (b) { id = 'ball' + orn.balls.indexOf(b); if (tap) { pushBall(b, r.direction, 1.5); if (b.kind > 3) ui.toast(ART[b.kind - 4]) } else if (hoverId !== id && sp > 1) pushBall(b, tmp.copy(r.direction).sub(prevDir).multiplyScalar(6).clampLength(0, 1), 0.7); if (S.level === 1) ui.done(1) }
+    }
+    // à la fin, on touche un monument et il dit son nom
+    if (!id && S.p > 0.985) {
+      const c = r.origin, w = r.direction, k = -(c.x * w.x + c.z * w.z) / (w.x * w.x + w.z * w.z) // passage au plus près du tronc
+      const cache = Math.hypot(c.x + w.x * k, c.z + w.z * k) < 19 * (1 - clamp((c.y + w.y * k) / 62))
+      if (!cache) for (const m of monuments) if (m.p.x * c.x + m.p.z * c.z < 0 && near(r, m.p, m.r)) { id = 'lieu' + m.nom; if (tap) { audio.cane(monuments.indexOf(m) + 1); ui.toast(m.nom); ui.done('fin') } break }
     }
     // ampoules entremêlées
     if (S.level === 2 || S.level === 1) {
@@ -89,7 +96,7 @@ export function buildPlay(ctx) {
   let lx = 0, ly = 0, downAt = null
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') cam.ptr.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1))
-    if (drag) { const d = (e.clientX - drag.x) / innerWidth; S.orbitV = -d * 3.2 / Math.max(0.008, (e.timeStamp - drag.t) / 1000); S.orbit -= d * 3.2; drag.x = e.clientX; drag.t = e.timeStamp }
+    if (drag) { const d = (e.clientX - drag.x) / innerWidth; S.orbitV = -d * 3.2 / Math.max(0.008, (e.timeStamp - drag.t) / 1000); S.orbit -= d * 3.2; if (Math.abs(S.orbit) > 0.5) ui.done('fin'); drag.x = e.clientX; drag.t = e.timeStamp }
     if (e.target === canvas && !(e.pointerType === 'touch')) sweep(e.clientX, e.clientY, e.clientX - lx, e.clientY - ly, false)
     lx = e.clientX; ly = e.clientY
   }, { passive: true })

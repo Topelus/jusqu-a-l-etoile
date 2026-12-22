@@ -224,3 +224,39 @@ export function buildGuirlandes() {
   const mesh = new THREE.Mesh(mergeGeometries(parts), propMaterial()); mesh.layers.enable(2)
   return mesh
 }
+
+// ---------- récades : les cannes-sceptres des rois du Danxomè ----------
+// manche de bois coudé, bague de métal, lame ajourée où se découpe l'emblème d'un roi
+const lisse = (pts, n = 40) => new THREE.Shape(new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal').getPoints(n).map((p) => new THREE.Vector2(p.x, p.y)))
+const rond = (x, y, a, b = a) => { const s = new THREE.Shape(); s.absellipse(x, y, a, b, 0, Math.PI * 2); return s }
+const poly = (pts) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))
+const EMBLEMES = [
+  () => [lisse([[-0.4, 0], [-0.2, 0.11], [0.05, 0.11], [0.27, 0.03], [0.27, -0.03], [0.05, -0.11], [-0.2, -0.11]]), poly([[0.22, 0], [0.42, 0.2], [0.35, 0], [0.42, -0.18]]), poly([[-0.1, 0.09], [0.1, 0.27], [0.11, 0.08]]), poly([[-0.12, -0.08], [0.04, -0.25], [0.05, -0.08]])],
+  () => [lisse([[-0.22, 0.08], [0.0, 0.09], [0.24, 0.1], [0.3, 0.0], [0.24, -0.07], [-0.2, -0.06]]), rond(-0.25, 0.08, 0.15), poly([[-0.42, 0.06], [-0.34, 0.12], [-0.34, -0.03], [-0.41, -0.01]]), ...[-0.24, -0.12, 0.14, 0.25].map((x) => poly([[x - 0.035, 0], [x + 0.035, 0], [x + 0.03, -0.27], [x - 0.07, -0.27], [x - 0.03, -0.22]])), lisse([[0.27, 0.05], [0.4, 0.09], [0.38, 0.25], [0.29, 0.27], [0.31, 0.22], [0.35, 0.2], [0.35, 0.12], [0.26, 0.09]])],
+  () => [rond(-0.14, 0, 0.25, 0.17), ...[-0.75, -0.38, 0, 0.38, 0.75].map((a) => { const c = Math.cos(a), n = Math.sin(a), q = (l, w) => [0.07 + c * l - n * w, n * l + c * w]; return poly([q(0, -0.035), q(0.17, -0.045), q(0.34, 0), q(0.17, 0.045), q(0, 0.035)]) })],
+]
+export const RECADES = ['Récade au requin, le sceptre de Béhanzin', 'Récade au lion, l’emblème de Glèlè', 'Récade à l’ananas, l’emblème d’Agonglo']
+export function recadeGeometry(k) {
+  const P = [], R = (g, c, o) => P.push(paint(g, c, o)), BOIS = 0x7a3a18, FER = 0xd9a24a
+  const courbe = new THREE.CatmullRomCurve3([[0.03, -1.35, 0], [-0.02, -0.6, 0], [0.01, 0.2, 0], [-0.02, 0.72, 0]].map((a) => new THREE.Vector3(...a)))
+  R(new THREE.TubeGeometry(courbe, 24, 0.075, 12), BOIS, { c2: 0x3a1a0a })
+  R(new THREE.SphereGeometry(0.095, 12, 8).translate(0.03, -1.35, 0), BOIS); for (const y of [-1.22, -0.35, 0.42]) R(new THREE.TorusGeometry(0.083, 0.022, 6, 18).rotateX(Math.PI / 2).translate(y < -1 ? 0.025 : 0, y, 0), FER, { metal: 1 })
+  // le coude, son talon et la bague
+  R(new THREE.SphereGeometry(0.15, 16, 12).scale(1.05, 1.1, 0.95).translate(-0.02, 0.8, 0), BOIS)
+  R(new THREE.CylinderGeometry(0.1, 0.14, 0.42, 14).rotateZ(-Math.PI / 2 - 0.08).translate(0.2, 0.8, 0), BOIS); R(new THREE.CylinderGeometry(0.115, 0.115, 0.1, 14).rotateZ(-Math.PI / 2 - 0.08).translate(0.41, 0.785, 0), FER, { metal: 1 })
+  // la lame : un cadre évasé percé, l'emblème au milieu
+  const bord = (e) => [[0.42, 0.055], [0.62, 0.075], [0.8, 0.22], [1.15, 0.31], [1.45, 0.29], [1.62, 0.13]].map(([x, y]) => [x + (x < 0.7 ? e * 2.4 : x > 1.5 ? -e : 0), Math.max(0.012, y - e)])
+  const tour = (s, e) => { const h = bord(e), pts = [...h, ...h.slice().reverse().map(([x, y]) => [x, -y])]; s.setFromPoints(new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal').getPoints(56).map((p) => new THREE.Vector2(p.x, p.y))); return s }
+  const cadre = tour(new THREE.Shape(), 0); cadre.holes.push(tour(new THREE.Path(), 0.062))
+  const ex = { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 6 }, pose = (g) => g.translate(0, 0, -0.018).rotateZ(-0.05).translate(0, 0.81, 0)
+  R(pose(new THREE.ExtrudeGeometry(cadre, ex)), FER, { metal: 1 })
+  for (const f of EMBLEMES[k]()) R(pose(new THREE.ExtrudeGeometry(f, ex).translate(1.14, 0, 0.006)), 0xf6d28a, { metal: 1 })
+  for (const y of k === 2 ? [-0.22, 0.22] : [0]) R(pose(new THREE.BoxGeometry(y ? 0.03 : 0.95, y ? 0.12 : 0.03, 0.02).translate(y ? 1.0 : 1.14, y, 0.012)), FER, { metal: 1 })
+  // volutes de fer
+  const volute = (x, y, r) => { const p = []; for (let i = 0; i <= 40; i++) { const a = (i / 40) * 12.5 - 1.57, q = r * (1 - i / 46); p.push(new THREE.Vector3(x + Math.cos(a) * q, y + r + Math.sin(a) * q, 0)) } R(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 60, 0.017, 5), FER, { metal: 1 }) }
+  volute(0.42, 0.87, 0.15); volute(-0.13, 0.86, 0.09)
+  // le ruban de Noël et le fil
+  bowGeometry(0.28, 0xc4101c).forEach((g) => P.push(g.translate(0, 0.2, 0.09)))
+  P.push(paint(new THREE.CylinderGeometry(0.011, 0.011, 1.8, 4).translate(0.1, 1.85, 0), 0xd8a548))
+  return mergeGeometries(P)
+}

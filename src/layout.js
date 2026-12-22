@@ -36,7 +36,7 @@ export const canes = [
 ].map(([y, lat, up, kind]) => { const h = besidePath(y, lat, up); return { a: h.a, p: h.b, kind } })
 {
   const s = stations[3]
-  for (const x of [-2.55, 2.55]) { const p = s.msg.clone().addScaledVector(s.right, x); p.y += 0.35; canes.push({ a: s.pos, p }) }
+  for (const x of [-2.55, 2.55]) { const p = s.msg.clone().addScaledVector(s.right, x); p.y += 0.35; canes.push({ a: s.pos, p, miroir: x < 0 }) }
 }
 
 export const flakes = [

@@ -170,7 +170,9 @@ async function start() {
     const setup = (a, b, r) => { W = a; Hh = b; dpr = r; renderer.setPixelRatio(1); renderer.setSize(a, b, false); post.setSize(a, b); lens(a, b) }
     let shot
     try {
-      setup(w, h, 1); moved.set(1e3, 0, 0); update(0); moved.set(1e3, 0, 0); update(0); post.render(scene, camera)
+      setup(w, h, 1)
+      while (S.t - S.ignited < 6) update(1 / 12) // clic très rapide : on laisse les lumières finir de s'allumer
+      moved.set(1e3, 0, 0); update(0); moved.set(1e3, 0, 0); update(0); post.render(scene, camera)
       shot = document.createElement('canvas'); shot.width = w; shot.height = h; shot.getContext('2d').drawImage(canvas, 0, 0, w, h)
     } finally { S.photo = false; dpr = keep.dpr; W = Hh = 0; resize(true); moved.set(1e3, 0, 0); update(0); draw() }
     return takePhoto(shot)
@@ -388,7 +390,7 @@ async function start() {
 
   // ---------- interactions ----------
   const { buildPlay } = await import('./play.js')
-  const play = buildPlay({ canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give })
+  const play = buildPlay({ monuments: world.monuments, canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give })
 
   // ---------- qualité adaptative ----------
   let acc = 0, cnt = 0, slow = 0, js = 0

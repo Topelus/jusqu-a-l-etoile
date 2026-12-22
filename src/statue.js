@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 // La statue de l'Amazone de Cotonou, sculptée en volume : une somme adoucie de formes simples,
 // puis une peau tirée par « surface nets ». 10 unités de haut, tournée vers +z.
-const cap = (a, b, ra, rb) => ({ t: 0, a, b, ra, rb })
-const ell = (c, r) => ({ t: 1, c, r })
+export const cap = (a, b, ra, rb) => ({ t: 0, a, b, ra, rb })
+export const ell = (c, r) => ({ t: 1, c, r })
 const BODY = [
   // tête, tournée vers sa gauche
   ell([.48, 9.28, .08], [.4, .55, .47]), ell([.54, 9.02, .3], [.26, .32, .24]), cap([.4, 9.62, -.12], [.5, 9.5, .1], .36, .36), cap([.62, 9.2, .5], [.62, 9.1, .56], .06, .07),
@@ -46,6 +46,7 @@ function dist(s, x, y, z) {
   return Math.sqrt(qx * qx + qy * qy + qz * qz) - (s.ra + (s.rb - s.ra) * h)
 }
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25 }
+export const champ = (V, k) => (x, y, z) => { let d = 9; for (const s of V) d = smin(d, dist(s, x, y, z), k); return d }
 function field(x, y, z) {
   let d = 9, r = 9
   for (const s of BODY) d = smin(d, dist(s, x, y, z), .2)
@@ -56,8 +57,9 @@ function field(x, y, z) {
   return Math.min(d, r)
 }
 
-export function statueGeometry(h = 0.15) {
-  const o = [-2.75, -.2, -1.7], n = [Math.ceil(5.2 / h), Math.ceil(10.35 / h), Math.ceil(3.5 / h)], [nx, ny, nz] = n
+// Tire une peau autour du volume « field », dans la boîte d'origine o et de taille t, au pas h
+export function peau(field, o, t, h, teinte) {
+  const [nx, ny, nz] = t.map((l) => Math.ceil(l / h))
   const V = new Float32Array(nx * ny * nz).fill(1), id = (i, j, k) => i + nx * (j + ny * k)
   // grille grossière d'abord : on n'évalue finement que près de la surface
   const B = 5
@@ -88,10 +90,14 @@ export function statueGeometry(h = 0.15) {
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2))
-  const peau = g.toNonIndexed(), P = peau.attributes.position, K = new Float32Array(P.count * 3)
+  const q = g.toNonIndexed(), P = q.attributes.position, K = new Float32Array(P.count * 3)
   for (let i = 0; i < P.count; i++) K.set(teinte(P.getX(i), P.getY(i), P.getZ(i)), i * 3)
-  peau.setAttribute('col', new THREE.BufferAttribute(K, 3))
-  const parts = [peau, ...armes().map(([m, c]) => { const q = m.toNonIndexed(), k = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < k.length; i += 3) k.set(c, i); q.setAttribute('col', new THREE.BufferAttribute(k, 3)); return q })]
+  q.setAttribute('col', new THREE.BufferAttribute(K, 3)); q.deleteAttribute('uv')
+  return q
+}
+
+export function statueGeometry(h = 0.15) {
+  const parts = [peau(field, [-2.75, -.2, -1.7], [5.2, 10.35, 3.5], h, teinte), ...armes().map(([m, c]) => { const q = m.toNonIndexed(), k = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < k.length; i += 3) k.set(c, i); q.setAttribute('col', new THREE.BufferAttribute(k, 3)); return q })]
   for (const q of parts) q.deleteAttribute('uv')
   return mergeGeometries(parts)
 }

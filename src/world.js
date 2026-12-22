@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { rng, clamp, lerp, material } from './core.js'
 import { statueGeometry } from './statue.js'
+import { tag, B, etoileRouge, porteNonRetour, palaisAbomey, bioGuera, femme, homme } from './monuments.js'
 
 // Repère de la vue finale : F s'éloigne derrière le sapin, D va vers la droite de l'écran.
 const AZ = 14.5
@@ -112,15 +113,23 @@ export function buildWorld(tier) {
 
   // ---------- matière du lointain ----------
   const farMat = (extra = {}) => material({
-    side: THREE.DoubleSide, uniforms: { uSpots: { value: extra.spots ?? 0 } },
-    vertex: /* glsl */ `attribute vec3 col; varying vec3 vN,vP,vK; varying float vH;
+    side: THREE.DoubleSide, uniforms: { uSpots: { value: extra.spots ?? 0 }, uEfface: { value: extra.efface ?? 1 }, uDanse: { value: extra.danse ?? 0 } },
+    vertex: /* glsl */ `attribute vec3 col; varying vec3 vN,vP,vK; varying float vH; uniform float uEfface,uDanse,uTime,uWind;
       void main(){ vH=position.y;
         #ifdef USE_INSTANCING
         mat4 m=modelMatrix*instanceMatrix;
         #else
         mat4 m=modelMatrix;
         #endif
-        vec4 w=m*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(m)*normal); vK=col; gl_Position=projectionMatrix*viewMatrix*w; }`,
+        vec4 w=m*vec4(position,1.); vec3 o=m[3].xyz;
+        // ce qui passerait entre la caméra et le sapin s'efface dans le sol
+        float cd=length(cameraPosition.xz); w.y-=60.*uEfface*smoothstep(30.,45.,cd)*smoothstep(24.,31.,dot(o.xz,cameraPosition.xz)/max(cd,.01));
+        if(uDanse>.5){ float ph=o.x*3.1+o.z*1.7; w.y+=.16*abs(sin(uTime*2.4+ph))*uWind; w.xz+=vec2(-o.z,o.x)/length(o.xz)*sin(uTime*1.2+ph)*.12*position.y*uWind; }
+        vP=w.xyz; vN=normalize(mat3(m)*normal); vK=col;
+        #ifdef USE_INSTANCING_COLOR
+        if(col.r>.98&&col.r<1.02) vK=instanceColor;
+        #endif
+        gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragment: /* glsl */ `varying vec3 vN,vP,vK; varying float vH; uniform float uSpots;
       #include <kit>
       void main(){
@@ -133,12 +142,6 @@ export function buildWorld(tier) {
         vec3 c=mix(vK*l,vK,step(1.2,vK.r));
         gl_FragColor=vec4(withFog(c,distance(cameraPosition,vP)),1.); }`,
   })
-  const tag = (g, c) => {
-    g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) a.set(c, i * 3)
-    g.setAttribute('col', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g
-  }
-  const B = (w, h, d, x, y, z, c) => tag(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c)
   const pane = (x, y, z, w, h, rot = 0) => tag(new THREE.PlaneGeometry(w, h).rotateY(rot).translate(x, y, z), FENETRE)
   const mObj = new THREE.Object3D()
   const scatter = (geo, list, mat = farMat()) => {
@@ -146,9 +149,12 @@ export function buildWorld(tier) {
     list.forEach(({ x, y, z, s, sy = s, rot = 0, tx = 0 }, i) => { mObj.position.set(x, y ?? hill(x, z) - 0.3, z); mObj.scale.set(s, sy, s); mObj.rotation.set(tx, rot, 0); mObj.updateMatrix(); m.setMatrixAt(i, mObj.matrix) })
     far.add(m); return m
   }
-  // place libre : ni dans la lagune, ni devant la statue, ni sur la piste
+  // les monuments, autour du sapin : on les découvre en tournant
+  const lieux = { etoile: spot(-55, 82), porte: spot(-54, -54), palais: spot(76, -36), nord: spot(8, -92) }
+  const devant = (x, z) => { const a = Math.atan2(x, z), r = Math.hypot(x, z); return Object.values(lieux).some((q) => { const d = Math.abs(((a - Math.atan2(q.x, q.z) + 9.4248) % 6.2832) - 3.1416), R = Math.hypot(q.x, q.z); return d * R < 24 && r < R + 16 }) }
+  // place libre : ni devant un monument, ni dans la lagune, ni devant la statue, ni sur la piste
   const latOf = (x, z) => x * D.x + z * D.z, profOf = (x, z) => x * F.x + z * F.z
-  const libre = (x, z, m = 0) => Math.hypot(x - LAGUNE.x, z - LAGUNE.z) > LAGUNE.r * 1.3 + m && !(latOf(x, z) > 24 && latOf(x, z) < 84 && profOf(x, z) > -10 && profOf(x, z) < 84) && Math.abs(profOf(x, z) - ROUTE) > 4 + m
+  const libre = (x, z, m = 0) => !devant(x, z) && Math.hypot(x - LAGUNE.x, z - LAGUNE.z) > LAGUNE.r * 1.3 + m && !(latOf(x, z) > 24 && latOf(x, z) < 84 && profOf(x, z) > -10 && profOf(x, z) < 104) && Math.abs(profOf(x, z) - ROUTE) > 4 + m
 
   // ---------- palmiers ----------
   const palm = (seed, n, len) => {
@@ -219,7 +225,7 @@ export function buildWorld(tier) {
       if (cap) parts.push(tag(new THREE.ConeGeometry(r * 1.25, r * 1.5, 12).translate(x, h + r * 0.3, z), CHAUME))
     }
     parts.push(B(6, 3.4, 4, 0, 1.4, -1.4, BANCO), pane(0, 1.1, 3.32, 0.85, 1.7), pane(-3, 3.2, 2.2, 0.4, 0.55), pane(3, 3.2, 2.2, 0.4, 0.55))
-    scatter(mergeGeometries(parts), [[-66, 92, 2.3], [-92, 78, 1.9], [104, 84, 2.1]].map(([l, p, s]) => { const q = spot(l, p); return { ...q, s, rot: Math.atan2(-q.x, -q.z) + 0.15 } }))
+    scatter(mergeGeometries(parts), [[-84, 100, 2.3], [-92, 78, 1.9], [-14, -92, 2.4]].map(([l, p, s]) => { const q = spot(l, p); return { ...q, s, rot: Math.atan2(-q.x, -q.z) + 0.15 } }))
   }
 
   // ---------- la lagune ----------
@@ -230,7 +236,7 @@ export function buildWorld(tier) {
       ...[1.56, -1.56].flatMap((z) => [pane(-1.4, 3.4, z, 0.8, 0.9), pane(1.0, 3.4, z, 0.8, 0.9), pane(-0.2, 3.1, z, 0.75, 1.4)]),
       pane(1.97, 3.4, 0, 0.9, 0.9, H2), pane(-2.37, 3.4, 0, 0.9, 0.9, H2), tag(new THREE.SphereGeometry(0.2, 6, 5).translate(2.7, 2.9, 2), FENETRE)])
     const boat = mergeGeometries([tag(new THREE.SphereGeometry(1, 12, 6, 0, 6.2832, H2, H2).scale(3, 0.55, 0.55).translate(0, 0.35, 0), BOIS), B(0.32, 1.1, 0.3, -1.2, 1, 0, [0.1, 0.16, 0.34]), tag(new THREE.SphereGeometry(0.2, 7, 5).translate(-1.2, 1.7, 0), BOIS), tag(new THREE.ConeGeometry(0.48, 0.3, 8).translate(-1.2, 1.92, 0), CHAUME), B(0.07, 3.4, 0.07, -0.85, 1.5, 0.3, BOIS), tag(new THREE.SphereGeometry(0.24, 7, 5).translate(2.2, 0.95, 0), FENETRE)])
-    const put = (geo, list) => scatter(geo, list.flatMap(([x, z, s, rot]) => [1, -1].map((f) => ({ x: LAGUNE.x + x, y: wy, z: LAGUNE.z + z, s, sy: s * f, rot })))) // la copie renversée fait le reflet
+    const put = (geo, list) => scatter(geo, list.flatMap(([x, z, s, rot]) => [1, -1].map((f) => ({ x: LAGUNE.x + x, y: wy, z: LAGUNE.z + z, s, sy: s * f, rot }))), farMat({ efface: 0 })) // la copie renversée fait le reflet
     put(hut, [[-9, 7, 1.3, 0.5], [3, 11, 1.15, -0.3], [11, 1, 1.3, 1.2], [-13, -4, 1.15, 0.9], [0, 1, 1.4, 0.2], [9, -9.5, 1.15, -0.6], [-4, -9.5, 1.25, 1.6]])
     put(boat, [[-6, 0.5, 1, 0.9], [6, 5.5, 1, 2.4], [4, -5, 1.05, -0.4], [-9, -9.5, 1, 1.9]])
     const water = new THREE.Mesh(new THREE.CircleGeometry(LAGUNE.r * 1.12, 48).rotateX(-H2), material({
@@ -252,7 +258,49 @@ export function buildWorld(tier) {
   statue.scale.setScalar(2.55); far.add(statue)
   const place = (aspect) => { // assez près du bord pour laisser la vedette au sapin
     const q = aspect > 1.15 ? spot(clamp(36.6 * aspect - 10, 43, 64), 62) : spot(39, 66)
+    const e = aspect > 1.15 ? lieux.etoile : spot(-49, 82); if (monuments[2]) { const m = monuments[2].m; m.position.set(e.x, hill(e.x, e.z) + 0.2, e.z); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; monuments[2].p.set(e.x, m.position.y + 18, e.z) }
     statue.position.set(q.x, hill(q.x, q.z) + 2.6, q.z); statue.rotation.y = AZ + (aspect > 1.15 ? -0.12 : 0); statue.updateMatrix(); statue.matrixWorldNeedsUpdate = true
+  }
+
+  // ---------- les autres monuments ----------
+  const monuments = [{ nom: 'L’Amazone de Cotonou', p: new THREE.Vector3(), r: 10 }, { nom: 'Bio Guéra, le cavalier de la résistance', p: new THREE.Vector3(), r: 9 }]
+  const poser = (geo, q, s, y, spots = 1) => { const m = new THREE.Mesh(geo, farMat({ spots })); m.position.set(q.x, hill(q.x, q.z) + y, q.z); m.rotation.y = Math.atan2(-q.x, -q.z); m.scale.setScalar(s); far.add(m); return m }
+  for (const [geo, q, s, y, nom, h, r, lum] of [
+    [etoileRouge(), lieux.etoile, 1, 0.2, 'La place de l’Étoile Rouge, à Cotonou', 18, 9, 0.55], [porteNonRetour(), lieux.porte, 1.15, 0.2, 'La Porte du Non-Retour, à Ouidah. On n’oublie pas.', 9, 11, 0.7], [palaisAbomey(), lieux.palais, 1.2, 0, 'Les palais royaux d’Abomey', 4, 15, 0.3],
+  ]) { const m = poser(geo, q, s, y, lum); monuments.push({ nom, m, p: m.position.clone().setY(m.position.y + h), r }) }
+  monuments.push({ nom: 'Ganvié, la cité sur l’eau', p: new THREE.Vector3(LAGUNE.x, LH + 3, LAGUNE.z), r: 13 })
+  const bio = poser(bioGuera(tier.name === 'bas' ? 0.2 : 0.16), lieux.palais, 2.3, 0, 0.45)
+  const placeStatue = place
+  const placeTout = (aspect) => { // Bio Guéra tient compagnie à l'Amazone quand l'écran est assez large, sinon on le trouve en tournant
+    placeStatue(aspect)
+    const q = aspect > 1.6 ? spot(46, 92) : spot(24, -90)
+    bio.position.set(q.x, hill(q.x, q.z) + 4.4, q.z); bio.rotation.y = AZ + (aspect > 1.6 ? Math.PI - 0.35 : Math.PI + 0.3); bio.updateMatrix(); bio.matrixWorldNeedsUpdate = true
+    monuments[0].p.copy(statue.position).y += 12; monuments[1].p.copy(bio.position).y += 9
+  }
+
+  // ---------- les villageois et leurs lampes ----------
+  {
+    const r = rng(2612), C = [0xb3141f, 0xe7a52c, 0x16467e, 0x0f7a55, 0xd9571c, 0x8e1a5a, 0xe9dcc4, 0x1a9a9a], cl = new THREE.Color(), L = [[], []]
+    for (let i = 0; i < (tier.name === 'bas' ? 44 : 78); i++) { const g = Math.floor(i / 4), a = g * 0.331 + (i % 4) * 0.062 + r.range(-0.03, 0.03), rr = 24.5 + (g % 3) * 2.6 + r.range(-0.8, 0.8), x = Math.sin(a) * rr, z = Math.cos(a) * rr, s = i % 4 === 3 ? r.range(0.85, 1.05) : r.range(1.4, 1.65); L[i % 2].push({ x, y: hill(x, z) - 0.15, z, s, rot: Math.atan2(-x, -z) + r.range(-0.35, 0.35) }) }
+    L.forEach((l, k) => { const m = scatter(k ? homme() : femme(), l, farMat({ efface: 0, danse: 1 })); l.forEach((_, i) => m.setColorAt(i, cl.setHex(r.pick(C)))) })
+  }
+
+  // ---------- buissons et lanternes sur la plaine ----------
+  {
+    const r = rng(505), touffe = (() => { // longues feuilles arquées
+      const pos = []
+      for (let i = 0; i < 17; i++) {
+        const a = i * 2.4, out = r.range(0.7, 2.1), h = r.range(1.3, 2.5), w = r.range(0.13, 0.24), c = Math.cos(a), z = Math.sin(a), at = (k) => [c * out * k * k + c * 0.1, h * (1.9 * k - 1.05 * k * k), z * out * k * k + z * 0.1], L = [0.8, 1, 0.75, 0]
+        for (let k = 0; k < 3; k++) { const p = at(k / 3), q = at((k + 1) / 3), u = w * L[k], v = w * L[k + 1], A = [p[0] - z * u, p[1], p[2] + c * u], B1 = [p[0] + z * u, p[1], p[2] - c * u], C = [q[0] - z * v, q[1], q[2] + c * v], E = [q[0] + z * v, q[1], q[2] - c * v]; pos.push(...A, ...B1, ...C); if (v) pos.push(...B1, ...E, ...C) }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return tag(g, [0.075, 0.13, 0.035])
+    })()
+    const lanterne = mergeGeometries([B(0.16, 3.6, 0.16, 0, 1.8, 0, BOIS), B(0.9, 0.12, 0.12, 0.35, 3.5, 0, BOIS), tag(new THREE.CylinderGeometry(0.26, 0.2, 0.6, 8).translate(0.7, 3.0, 0), [3.4, 1.9, 0.65]), tag(new THREE.ConeGeometry(0.36, 0.25, 8).translate(0.7, 3.42, 0), CHAUME)])
+    const b = [], l = []
+    for (let g = 0; g < 900 && b.length < 90; g++) { const a = r() * 6.283, rr = r.range(38, 120), x = Math.sin(a) * rr, z = Math.cos(a) * rr; if (Math.hypot(x - LAGUNE.x, z - LAGUNE.z) > LAGUNE.r * 1.3 && Math.abs(profOf(x, z) - ROUTE) > 5) b.push({ x, z, s: r.range(0.8, 1.9), rot: a }) }
+    for (let i = 0; i < 9; i++) { const q = spot(14 + i * 13, ROUTE + 4.2); l.push({ ...q, s: 1.35, rot: AZ + 1.6 }) }
+    for (let i = 0; i < 14; i++) { const a = i * 0.449 + 0.2, q = { x: Math.sin(a) * 37, z: Math.cos(a) * 37 }; if (Math.hypot(q.x - LAGUNE.x, q.z - LAGUNE.z) > LAGUNE.r * 1.15) l.push({ ...q, s: 1.35, rot: a }) }
+    scatter(touffe, b); scatter(lanterne, l)
   }
 
   // ---------- un zémidjan passe sur la piste ----------
@@ -309,6 +357,6 @@ export function buildWorld(tier) {
   snow.frustumCulled = false; snow.renderOrder = 22
   group.add(snow)
 
-  place(1.7); update(0, true)
-  return { group, far, skyU, snowU, ground, place, update }
+  placeTout(1.7); update(0, true)
+  return { group, far, skyU, snowU, ground, place: placeTout, update, monuments }
 }

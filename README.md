@@ -13,9 +13,9 @@ Projet réalisé pour le Christmas Dev Challenge 2026.
 1. **Les racines** : l'enfant pose la première main, sur la terre rouge, parmi des cadeaux emballés en pagne.
 2. **Les grosses boules** : l'artisan d'Abomey. Quatre boules portent des emblèmes royaux, dans l'esprit des tentures appliquées : le requin de Béhanzin, l'ananas d'Agonglo, le bateau d'Agadja, le lion de Glèlè.
 3. **Les guirlandes** : le pêcheur de Ganvié, dans sa pirogue, entre les cauris et les fanions vert, jaune et rouge. Les ampoules s'allument quand on passe dessus.
-4. **Clochettes et gankogui** : le musicien. On joue « Vive le vent » en suivant la clochette qui brille. Un masque Guèlèdè veille dans les branches.
+4. **Clochettes et gankogui** : le musicien. On joue « Vive le vent » en suivant la clochette qui brille. Des récades, les cannes-sceptres des rois du Danxomè, pendent aux branches, et un masque Guèlèdè veille.
 5. **La cime** : l'Amazone, au clair de lune. Des lucioles s'envolent quand on frôle les branches.
-6. **L'étoile** : la main du visiteur. La caméra recule sur le sapin, un village, une lagune et ses maisons sur pilotis, des tata somba, un zémidjan qui passe et, au loin, la statue de l'Amazone de Cotonou.
+6. **L'étoile** : la main du visiteur. La caméra recule : les villageois sont venus avec leurs lampes, un zémidjan passe, et le pays entoure le sapin. En tournant, on découvre l'Amazone, Bio Guéra, la place de l'Étoile Rouge, la Porte du Non-Retour, les palais royaux d'Abomey, Ganvié et les tata somba. On touche un monument, il dit son nom.
 
 Un message de Noël attend à chaque niveau. Les interactions sont facultatives : les mains se posent toutes seules au passage.
 
