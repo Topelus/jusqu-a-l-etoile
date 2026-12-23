@@ -99,11 +99,11 @@ export function buildOrnaments(tier, tips, renderer, scene) {
   }
   list.forEach((b) => { b.ax = 0; b.az = 0; b.vx = 0; b.vz = 0; b.pivot = b.p.clone(); b.pivot.y += b.r + b.string; b.ph = b.face ?? R() * 6; b.now = b.p.clone() })
   const n = list.length
-  const inst = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; group.add(m); return m }
-  const ballGeo = new THREE.SphereGeometry(1, 40, 28)
+  const inst = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; group.add(m); return m }
   const cols = new Float32Array(n * 4); list.forEach((b, i) => cols.set([b.color.r, b.color.g, b.color.b, b.kind], i * 4))
-  ballGeo.setAttribute('iK', new THREE.InstancedBufferAttribute(cols, 4))
-  const ballMesh = inst(ballGeo, material({
+  // une boule lointaine n'a pas besoin de 2 000 triangles
+  const ballGeo = (a, b) => { const g = new THREE.SphereGeometry(1, a, b), at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iK', at); return g }
+  const ballMat = material({
     uniforms: { uArt: { value: artAtlas() } },
     vertex: /* glsl */ `attribute vec4 iK; varying vec3 vP,vN,vO; varying vec4 vK;
       void main(){ vO=position; vec4 w=instanceMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(instanceMatrix)*normal); vK=iK; gl_Position=projectionMatrix*viewMatrix*w; }`,
@@ -125,15 +125,16 @@ export function buildOrnaments(tier, tips, renderer, scene) {
         c+=uGuideC*pow(max(dot(n,h),0.),rough>.5?26.:220.)*(rough>.5?.35:1.6)/(1.+.1*dg)*mix(vec3(1.),col*2.,.5);
         c+=col*uTreeGlow*.45;
         gl_FragColor=vec4(withFog(c,d),1.); }`,
-  }))
+  })
+  const ballMesh = inst(ballGeo(40, 26), ballMat), ballLoin = inst(ballGeo(16, 11), ballMat)
   const cap = mergeGeometries([paint(new THREE.CylinderGeometry(0.2, 0.22, 0.2, 14).translate(0, 1.05, 0), 0xe0a838, { metal: 1 }), paint(new THREE.TorusGeometry(0.1, 0.022, 6, 14).translate(0, 1.22, 0), 0xe0a838, { metal: 1 })])
   const capMat = propMaterial(); capMat.vertexShader = capMat.vertexShader.replace('modelMatrix*vec4', 'instanceMatrix*vec4').replace('mat3(modelMatrix)', 'mat3(instanceMatrix)')
   const capMesh = inst(cap, capMat)
   const strGeo = paint(new THREE.CylinderGeometry(0.014, 0.014, 1, 4).translate(0, 0.5, 0), 0xd8a548)
   const strMesh = inst(strGeo, capMat)
   const o = new THREE.Object3D(), q = new THREE.Vector3()
-  const e = new THREE.Euler()
-  const updateBalls = (t, dt, all) => {
+  const e = new THREE.Euler(), mB = new Float32Array(n * 16), mS = new Float32Array(n * 16)
+  const updateBalls = (t, dt, all, camera) => {
     for (let i = 0; i < n; i++) {
       const b = list[i]
       const idle = Math.sin(t * 0.8 + b.ph) * 0.018
@@ -145,11 +146,24 @@ export function buildOrnaments(tier, tips, renderer, scene) {
       e.set(b.ax + idle, b.ph, b.az + idle * 0.7, 'XZY')
       o.position.copy(b.pivot); o.rotation.copy(e); o.scale.setScalar(1); o.updateMatrix()
       q.set(0, -L, 0).applyMatrix4(o.matrix); b.now.copy(q)
-      o.position.copy(q); o.scale.setScalar(b.r); o.updateMatrix(); ballMesh.setMatrixAt(i, o.matrix); capMesh.setMatrixAt(i, o.matrix)
+      o.position.copy(q); o.scale.setScalar(b.r); o.updateMatrix(); o.matrix.toArray(mB, i * 16)
       q.set(0, b.r * 1.2, 0); q.applyEuler(o.rotation).add(b.now)
-      o.position.copy(q); o.scale.set(1, b.string, 1); o.updateMatrix(); strMesh.setMatrixAt(i, o.matrix)
+      o.position.copy(q); o.scale.set(1, b.string, 1); o.updateMatrix(); o.matrix.toArray(mS, i * 16)
     }
-    ballMesh.instanceMatrix.needsUpdate = capMesh.instanceMatrix.needsUpdate = strMesh.instanceMatrix.needsUpdate = true
+    // on ne dessine que les boules devant la caméra et pas perdues dans le noir
+    const c = camera?.position, f = camera?.getWorldDirection(q), far = 2.1 / U.uFogD.value
+    let a = 0, l = 0, k = 0
+    const met = (m, j, src, i) => { const d = m.instanceMatrix.array; for (let x = 0; x < 16; x++) d[j * 16 + x] = src[i * 16 + x] }
+    for (let i = 0; i < n; i++) {
+      const b = list[i]; let d = 0
+      if (c) { const x = b.now.x - c.x, y = b.now.y - c.y, z = b.now.z - c.z; d = Math.hypot(x, y, z); if (d > far || x * f.x + y * f.y + z * f.z < d * 0.3 - b.r * 2) continue }
+      const pres = d < b.r * 13, m = pres ? ballMesh : ballLoin, j = pres ? a++ : l++
+      met(m, j, mB, i); m.geometry.attributes.iK.array.set(cols.subarray(i * 4, i * 4 + 4), j * 4)
+      if (d < b.r * 45) { met(capMesh, k, mB, i); met(strMesh, k++, mS, i) }
+    }
+    ballMesh.count = a; ballLoin.count = l; capMesh.count = strMesh.count = k
+    for (const m of [ballMesh, ballLoin, capMesh, strMesh]) m.instanceMatrix.needsUpdate = true
+    ballMesh.geometry.attributes.iK.needsUpdate = ballLoin.geometry.attributes.iK.needsUpdate = true
   }
   updateBalls(0, 0.001, true)
 
@@ -207,12 +221,12 @@ export function buildOrnaments(tier, tips, renderer, scene) {
   let faceI = 0
   const captureFace = (p, hide) => {
     if (faceI === 0) { cube.position.copy(p); cube.updateMatrixWorld() }
-    const was = ballMesh.visible; ballMesh.visible = capMesh.visible = !hide
+    ballMesh.visible = ballLoin.visible = capMesh.visible = !hide
     rt.texture.generateMipmaps = faceI === 5
     const env = U.uEnv.value; U.uEnv.value = null // pas de lecture de la cible pendant l'écriture
     renderer.setRenderTarget(rt, faceI); renderer.autoClear = true; renderer.render(scene, cube.children[faceI]); renderer.setRenderTarget(null)
     U.uEnv.value = env
-    ballMesh.visible = capMesh.visible = was
+    ballMesh.visible = ballLoin.visible = capMesh.visible = true
     faceI = (faceI + 1) % 6
     return faceI === 0
   }

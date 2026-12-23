@@ -66,7 +66,7 @@ async function start() {
   const post = new Post(renderer, tier), F = post.final.uniforms
 
   // ---------- dimensions ----------
-  let dpr = Math.min(devicePixelRatio || 1, tier.dpr), W = 0, Hh = 0
+  let dpr = Math.min(devicePixelRatio || 1, tier.dpr, Math.sqrt(tier.pixels / (innerWidth * innerHeight))), W = 0, Hh = 0
   const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; U.uMoonDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); world.place(w / h); dolls.fit(w / h); camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
   function resize(force) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
@@ -361,7 +361,7 @@ async function start() {
     if (wish.update(t, r, camera, W, Hh, reduced.matches || S.photo)) audio.wish()
 
     // décorations
-    orn.updateBalls(t, Math.min(dt, 0.033), false)
+    orn.updateBalls(t, Math.min(dt, 0.033), false, camera)
     for (const it of [...orn.bellItems, ...orn.caneItems]) {
       it.v += (-46 * it.a - 2.2 * it.v) * Math.min(dt, 0.033); it.a += it.v * Math.min(dt, 0.033); it.lit = Math.max(0, it.lit - dt * 1.6)
       it.g.rotation.z = it.a + (it.lean || 0) + (reduced.matches ? 0 : Math.sin(t * 0.9 + it.i) * 0.02); it.m.material.uniforms.uLit.value = it.lit * 0.9 + (it.hint || 0) * (0.35 + 0.3 * Math.sin(t * 5))
@@ -413,22 +413,45 @@ async function start() {
   const play = buildPlay({ monuments: world.monuments, canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give })
 
   // ---------- qualité adaptative ----------
-  let acc = 0, cnt = 0, slow = 0, js = 0
+  // La définition suit la machine : mesurée avant l'affichage, puis corrigée en moins d'une seconde quand ça ralentit.
+  let acc = 0, cnt = 0, js = 0, calme = 0, hausses = 0, gels = 0, pire = 0, essai = 0, bride = false
   const stat = { fps: 0 }
+  // plancher de netteté : plus haut pour la vue finale, qu'on contemple ; plus bas seulement si la machine est à la peine
+  let urgence = false
+  const bornes = () => { const px = (canvas.clientWidth || innerWidth) * (canvas.clientHeight || innerHeight); const max = Math.min(devicePixelRatio || 1, tier.dpr, Math.sqrt(tier.pixels / px)); return [Math.min(max, Math.max(0.5, Math.sqrt((S.p > 0.9 ? 8e5 : urgence ? 3.8e5 : 5.6e5) / px))), max] }
+  const definir = (r) => { const [lo, hi] = bornes(); r = clamp(r, lo, hi); if (Math.abs(r - dpr) < 0.03) return false; dpr = r; resize(true); return true }
+  function etalonner() { // quelques images rendues à blanc, en attendant vraiment la carte graphique
+    const gl = renderer.getContext(), px = new Uint8Array(4), mesure = (n) => { const a = performance.now(); for (let i = 0; i < n; i++) { post.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) } return (performance.now() - a) / n }
+    mesure(1); const ms = mesure(3); stat.etalon = ms
+    if (ms > 13) definir(dpr * Math.max(0.5, Math.sqrt(12 / ms)))
+    if (ms > 45) { urgence = true; tier.lod = tier.lod.map((v) => v * 0.8) }
+  }
+  let enFinale = false
   function adapt(raw) {
-    if (document.hidden || raw > 0.25) return
-    acc += raw; if (++cnt < 50) return
-    const ms = (acc / cnt) * 1000, busy = js / cnt; acc = cnt = js = 0; stat.fps = 1000 / ms; stat.js = busy
-    if (ms > 23) slow++; else slow = Math.max(0, slow - 1)
-    if (slow >= 2) {
-      slow = 0
-      // processeur saturé : baisser la définition n'y changerait rien, on allège le travail par image
-      if (busy > ms * 0.5 && tier.sortEvery < 4) { tier.sortEvery++; tier.envEvery += 2 }
-      else if (dpr > 1.02) { dpr = Math.max(1, dpr * 0.86); resize(true) }
-      else if (post.final.defines?.DOF) { post.final.defines = {}; post.final.needsUpdate = true }
-      else if (tier.lod[0] > 2.5) tier.lod = tier.lod.map((v) => v * 0.75)
-      else if (dpr > 0.8) { dpr = 0.75; resize(true) }
+    if (S.p > 0.97 !== enFinale) { enFinale = !enFinale; if (enFinale && !S.photo && dpr < bornes()[0]) { definir(bornes()[0]); gels = 1; acc = cnt = js = 0 } }
+    if (document.hidden || raw > 0.4) return
+    acc += raw; cnt++; pire = Math.max(pire, raw * 1000)
+    if (acc < 0.7 || cnt < 6) return
+    const ms = (acc / cnt) * 1000, busy = js / cnt, long = acc, trente = ms > 32 && ms < 35 && pire < 38; acc = cnt = js = pire = 0; stat.fps = 1000 / ms; stat.js = busy
+    if (gels > 0) { gels--; return } // l'image qui suit un changement est toujours plus lente
+    // 30 images/s bien régulières : souvent l'économie d'énergie du navigateur. Un essai suffit pour le savoir ; si baisser
+    // la définition n'y change rien, on rend sa finesse à l'image et on garde cette cadence.
+    if (trente && !bride) { if (essai) { bride = true; definir(essai); gels = 1; return } essai = dpr; if (definir(dpr * 0.8)) { gels = 1; return } bride = true }
+    else if (!trente) essai = 0
+    if (ms < 18.5 || (bride && ms < 35)) { // à l'aise depuis un moment : on rend un peu de finesse, sans jouer au yoyo
+      calme += long
+      if (calme > 6 && hausses < 3 && definir(dpr * 1.12)) { hausses++; calme = 0; gels = 1 }
+      return
     }
+    calme = 0
+    if (ms < 21.5) return
+    gels = 1
+    if (busy > ms * 0.55 && tier.sortEvery < 5) { tier.sortEvery++; tier.envEvery += 3; if (tier.lod[0] > 2.6) tier.lod = tier.lod.map((v) => v * 0.85); return } // processeur saturé
+    if (definir(dpr * clamp(Math.sqrt(17 / ms), 0.7, 0.9))) return
+    if (ms > 34 && !urgence) { urgence = true; return }
+    if (tier.lod[0] > 2.4) tier.lod = tier.lod.map((v) => v * 0.8)
+    else if (tier.envEvery < 20) tier.envEvery = 20
+    else if (post.final.defines?.DOF) { post.final.defines = {}; post.final.needsUpdate = true }
   }
   let last = 0, running = false
   function loop(now) {
@@ -448,8 +471,10 @@ async function start() {
   await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 6000))]).catch(() => {})
   renderer.setRenderTarget(null); mark('shaders')
   for (let i = 0; i < 3; i++) { update(0.016); draw(); await new Promise((r) => setTimeout(r, 10)) }
+  etalonner(); draw()
   mark('premières images')
   running = true; requestAnimationFrame(loop)
+  audio.charger()
   setTimeout(() => { $('#loader').classList.add('gone'); setTimeout(() => $('#loader').remove(), 900) }, 120)
 
   if (import.meta.env.DEV) {

@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Fabrique de la musique</title><p id="p">Calcul en cours…</p>
+<script type="module">
+import { montee, finale, wav } from './musique.js'
+const p = document.querySelector('#p'); window.sons = {}
+for (const [n, f] of [['montee', montee], ['finale', finale]]) { const w = wav(await f(), 1.6); sons[n] = w; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([w.octets], { type: 'audio/wav' })); a.download = n + '.wav'; a.textContent = `${n}.wav (crête ${w.max.toFixed(2)}) `; document.body.append(a) }
+p.textContent = 'Prêt.'; window.pret = true
+</script></html>

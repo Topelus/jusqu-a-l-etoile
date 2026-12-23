@@ -287,6 +287,9 @@ export function buildTree(tier, bulbs, keepouts) {
       const s = S[i]
       let sc = 1
       if (s.hidden) { if (reveal <= 0.001) continue; sc = reveal }
+      if (d2 > 1444) { // de loin, un rameau sur deux s'efface pendant que l'autre grandit
+        const w = Math.min(1, (Math.sqrt(d2) - 38) / 16); if (i & 1) { if (w >= 0.98) continue; sc *= 1 - w } else sc *= 1 + 0.36 * w
+      }
       put(d2 < n0 ? l0 : d2 < n1 ? l1 : d2 < n2 ? l2 : l3, s, sc)
     }
     flush(lods)

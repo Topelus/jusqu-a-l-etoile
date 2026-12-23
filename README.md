@@ -38,7 +38,7 @@ Le site compilé se trouve dans `dist/`. Pour que l'image de partage ait une adr
 - [Three.js](https://threejs.org) et Vite. Tous les décors sont générés par le code, sans modèle 3D ni photo importés.
 - Le feuillage compte de 7 000 rameaux sur un petit téléphone à plus de 12 000 sur ordinateur, en vraies aiguilles, avec quatre niveaux de détail et quatre appels de dessin. Chaque rameau est éclairé par les ampoules les plus proches.
 - La densité s'adapte à l'appareil, et la définition baisse d'elle-même si l'image ralentit (`?q=bas`, `moyen` ou `haut` pour forcer).
-- Le son est synthétisé avec Web Audio. « Mon beau sapin » (traditionnel allemand), joué au balafon sur un motif de cloche ouest-africain, et « Vive le vent » (J. Pierpont, 1857) sont dans le domaine public pour la musique.
+- Le son est entièrement synthétisé. La musique est calculée d'avance par `outils/musique.js`, puis lue en boucle : un ralentissement de l'image ne la coupe pas. Les bruitages sont fabriqués dans le navigateur. « Mon beau sapin » (traditionnel allemand), joué au balafon sur un motif de cloche ouest-africain, et « Vive le vent » (J. Pierpont, 1857) sont dans le domaine public pour la musique.
 - Mouvement réduit respecté, navigation au clavier, messages lus par les lecteurs d'écran, page de repli sans WebGL.
 
 Polices : Grenze et Grenze Gotisch (Omnibus-Type, licence OFL).
