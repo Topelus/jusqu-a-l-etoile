@@ -67,6 +67,28 @@ body:not(.awake) #levels .lab { opacity: 0 }
 .has-wish #end { top: 67% } @media (max-height: 760px) { .has-wish #end .ghezo { display: none } .has-wish #end { gap: 1rem } .has-wish #end h2 { font-size: clamp(3.4rem, 7vw, 6.4rem) } }
 .btn:disabled { opacity: .6; cursor: wait }
 
+/* devant les cadeaux et aux postes d'observation */
+.au-poste { overflow: hidden } .au-poste #scene { touch-action: none }
+.en-poste.final #end { opacity: 0; visibility: hidden }
+#poste { position: fixed; z-index: 4; left: calc(var(--m) + env(safe-area-inset-left)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); width: min(29rem, 100vw - 2*var(--m)); display: grid; gap: .9rem; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; pointer-events: none }
+#poste button { pointer-events: auto }
+.en-poste #poste { opacity: 1; visibility: visible; transition: opacity .8s .5s }
+#carte { background: #0a1024e6; border: 1px solid var(--bord); border-radius: 18px; padding: .95rem 1.25rem 1.1rem; display: grid; gap: .3rem }
+[data-poste=cadeaux] #carte { width: min(25rem, 100%) }
+.c { display: none }
+.jour #end :is(h2, p) { text-shadow: 0 2px 5px #2a0c1ccc, 0 2px 30px #2a0c1ce6 }
+#carte h3 { font: 700 1.9rem/1 'Grenze Gotisch', Grenze, serif; color: #fff0cd } #carte p { font-size: 1.15rem; line-height: 1.32 }
+.voeu #carte p { font-size: 1.5rem; font-weight: 600; color: #ffe2a6; overflow-wrap: anywhere }
+#compte { align-self: center; font-weight: 600; font-size: 1.2rem; text-shadow: 0 1px 8px #050814, 0 0 3px #050814 }
+[hidden] { display: none !important } body:not([data-poste=cadeaux]) #compte { display: none }
+#heure { position: fixed; z-index: 4; top: calc(var(--m) + env(safe-area-inset-top)); right: calc(var(--m) + 60px + env(safe-area-inset-right)); opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s }
+.final #heure { opacity: 1; visibility: visible }
+#boites { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden }
+[data-poste=cadeaux] #boites { visibility: visible }
+#boites button { position: absolute; left: 0; top: 0; border-radius: 50%; border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: none }
+#boites button:focus-visible { outline: 3px solid #fff3d6; outline-offset: 0 }
+#lieux[open] { display: grid; gap: 1rem } .liste { display: grid; gap: .55rem }
+
 dialog { margin: auto; border: 1px solid var(--bord); border-radius: 22px; background: var(--nuit); color: var(--creme); padding: 1.8rem; width: min(26rem, 100vw - 2rem) }
 dialog::backdrop { background: #03050db8 }
 dialog form { display: grid; gap: 1rem } dialog h2 { font-size: 2.7rem }
@@ -89,8 +111,10 @@ input { font: 500 1.2rem Grenze, serif; color: #2a0c08; background: #fdeccb; bor
   #levels .cur .lab { opacity: 0 } #levels .cur button:focus-visible .lab { opacity: 1 }
   #end { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 4.4rem); translate: none; justify-items: center; text-align: center; gap: .6rem; max-width: none; padding: 0 1rem }
   #end h2 { font-size: clamp(3.8rem, 19vw, 6rem) }
-  #end .row { position: fixed; left: var(--m); right: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: .5rem } #end .btn { padding-inline: .4rem; font-size: 1.05rem; line-height: 1.05 }
-  .final #hint { left: 0; right: 0; top: auto; justify-content: center; text-align: center; padding: 0 1.2rem; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 118px) }
+  #end .row { position: fixed; left: var(--m); right: var(--m); bottom: calc(var(--m) + env(safe-area-inset-bottom)); display: flex; gap: .5rem } #end .btn { padding-inline: .5rem; font-size: 1rem; line-height: 1.05; flex: 1 1 auto } #ouvrir, #promener { flex-basis: 40% !important }
+  #end .l { display: none } #end .c { display: inline }
+  .final #hint { left: 0; right: 0; top: auto; justify-content: center; text-align: center; padding: 0 1.2rem; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 112px) }
+  #end .btn { min-height: 44px } #carte { padding: .75rem 1rem .9rem } #carte h3 { font-size: 1.6rem } #carte p { font-size: 1.05rem } .voeu #carte p { font-size: 1.25rem }
   .has-wish #end { top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(2.4rem, 12.6vw, 4.6rem) } .has-wish #end > p { display: none }
 }
 @media (max-height: 480px) { #intro h1 { font-size: 3.4rem } #intro { gap: .7rem; bottom: 14px } #intro p { font-size: 1.05rem; max-width: 46ch } #levels { height: 56vh } #levels button { height: 30px } }

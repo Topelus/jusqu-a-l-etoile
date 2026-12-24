@@ -38,10 +38,14 @@ export const U = {
   uEnv: { value: null },
   uFocus: { value: 6 },
   uWind: { value: 1 },
+  uJour: { value: 0 }, // 0 la nuit, 1 le matin de Noël
+  uBrume: { value: 0 }, // brume rasante du matin
+  uVue: { value: 0 }, // 1 quand on voit le sapin de dehors
+  uLibre: { value: 0 }, // 1 depuis un poste d'observation : plus rien ne s'efface
 }
 
 export const GLSL = /* glsl */ `
-uniform float uTime, uFogD, uTreeGlow, uWind;
+uniform float uTime, uFogD, uTreeGlow, uWind, uJour, uBrume, uVue;
 uniform vec3 uFogC, uAmbT, uAmbB, uMoonDir, uMoonC, uGuideP, uGuideC, uStarP, uStarC;
 float hash1(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vnoise(vec3 x){

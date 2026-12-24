@@ -123,7 +123,14 @@ export function buildOrnaments(tier, tips, renderer, scene) {
         c+=col*baseLight(vP,n,.3)*mix(.28,.75,min(rough,1.));
         vec3 h=normalize(normalize(uGuideP-vP)+v); float dg=dot(uGuideP-vP,uGuideP-vP);
         c+=uGuideC*pow(max(dot(n,h),0.),rough>.5?26.:220.)*(rough>.5?.35:1.6)/(1.+.1*dg)*mix(vec3(1.),col*2.,.5);
-        c+=col*uTreeGlow*.45;
+        if(uVue>.01){ // vues de dehors : volume, ciel dans le vernis et guirlandes qui s'y reflètent
+          float ha=n.y*.5+.5; c+=col*uTreeGlow*(.1+.42*ha*ha);
+          vec3 ci=mix(vec3(.5,.17,.16),vec3(.13,.07,.22),clamp(r.y*1.4,0.,1.)); ci=mix(ci,mix(vec3(1.,.66,.42),vec3(.3,.5,.85),clamp(r.y*1.6,0.,1.)),uJour);
+          c+=ci*mix(vec3(.55),col*1.3,.35)*(.1+1.1*fr)*step(-.1,r.y)*(rough>1.?.55:1.)*uVue;
+          float a=atan(r.x,r.z), g=r.y*7.; float li=smoothstep(.2,.0,abs(fract(g)-.5)); float pt=smoothstep(.30,.0,length(vec2((fract(a*5.+floor(g)*.37)-.5)*1.4,(fract(g)-.5))));
+          c+=vec3(1.5,.95,.42)*pt*li*uTreeGlow*(rough>1.?.35:1.5)*smoothstep(.75,.2,abs(r.y))*uVue;
+          c+=uMoonC*pow(max(dot(r,uMoonDir),0.),rough>1.?18.:160.)*(rough>1.?.5:2.2)*uVue;
+        } else c+=col*uTreeGlow*.45;
         gl_FragColor=vec4(withFog(c,d),1.); }`,
   })
   const ballMesh = inst(ballGeo(40, 26), ballMat), ballLoin = inst(ballGeo(16, 11), ballMat)

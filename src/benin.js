@@ -240,7 +240,14 @@ const EMBLEMES = [
   () => [rond(-0.14, 0, 0.25, 0.17), ...[-0.75, -0.38, 0, 0.38, 0.75].map((a) => { const c = Math.cos(a), n = Math.sin(a), q = (l, w) => [0.07 + c * l - n * w, n * l + c * w]; return poly([q(0, -0.035), q(0.17, -0.045), q(0.34, 0), q(0.17, 0.045), q(0, 0.035)]) })],
 ]
 export const RECADES = ['Récade au requin, le sceptre de Béhanzin', 'Récade au lion, l’emblème de Glèlè', 'Récade à l’ananas, l’emblème d’Agonglo']
-export function recadeGeometry(k) {
+// les trois emblèmes cousus sur la tenture, dessinés à plat
+export function emblemes(x) {
+  const F = ['#e7a52c', '#f0e2c4', '#c4201c'], C = ['#b3141f', '#0f7a55', '#e7a52c']
+  ;[1, 2, 0].forEach((k, i) => { x.save(); x.fillStyle = F[i]; x.fillRect(44 + i * 232, 74, 216, 364); x.translate(152 + i * 232, 262); if (k === 2) x.rotate(-1.57); x.scale(228, -228)
+    for (const f of EMBLEMES[k]()) { const p = f.getPoints(14); x.beginPath(); p.forEach((q, j) => (j ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y))); x.closePath(); x.fillStyle = C[i]; x.fill(); x.lineWidth = 0.012; x.strokeStyle = '#1a0c08'; x.setLineDash([0.03, 0.02]); x.stroke() }
+    x.restore() })
+}
+export function recadeGeometry(k, nue) {
   const P = [], R = (g, c, o) => P.push(paint(g, c, o)), BOIS = 0x7a3a18, FER = 0xd9a24a
   const courbe = new THREE.CatmullRomCurve3([[0.03, -1.35, 0], [-0.02, -0.6, 0], [0.01, 0.2, 0], [-0.02, 0.72, 0]].map((a) => new THREE.Vector3(...a)))
   R(new THREE.TubeGeometry(courbe, 24, 0.075, 12), BOIS, { c2: 0x3a1a0a })
@@ -261,6 +268,6 @@ export function recadeGeometry(k) {
   volute(0.42, 0.87, 0.15); volute(-0.13, 0.86, 0.09)
   // le ruban de Noël et le fil
   bowGeometry(0.28, 0xc4101c).forEach((g) => P.push(g.translate(0, 0.2, 0.09)))
-  P.push(paint(new THREE.CylinderGeometry(0.011, 0.011, 1.8, 4).translate(0.1, 1.85, 0), 0xd8a548))
+  if (!nue) P.push(paint(new THREE.CylinderGeometry(0.011, 0.011, 1.8, 4).translate(0.1, 1.85, 0), 0xd8a548))
   return mergeGeometries(P)
 }

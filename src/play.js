@@ -3,10 +3,11 @@ import { clamp } from './core.js'
 import { STAR, stations, nearestOnPath } from './path.js'
 import { ART } from './art.js'
 import { RECADES } from './benin.js'
+import { BIO } from './matin.js'
 
 // Toutes les interactions sont facultatives : la montée ne dépend jamais d'elles.
 export function buildPlay(ctx) {
-  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give, monuments } = ctx
+  const { canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give, monuments, matin, cadeaux } = ctx
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), prevDir = new THREE.Vector3(), sph = new THREE.Sphere(), hit = new THREE.Vector3()
   const tmp3 = new THREE.Vector3()
   const buissons = tree.sprigs.filter((s) => s.cy > 37 && s.cy < 57 && !s.hidden && nearestOnPath(tmp.set(s.cx, s.cy, s.cz), 8).d < 8)
@@ -49,9 +50,15 @@ export function buildPlay(ctx) {
     if (n) { audio.lucioles(Math.min(1, n / 5)); ui.done(4) }
   }
 
+  const POSTES = { 'L’Amazone de Cotonou': 'amazone', 'La place de l’Étoile Rouge, à Cotonou': 'etoile', 'Les palais royaux d’Abomey': 'palais', 'Ganvié, la cité sur l’eau': 'ganvie' }
   function sweep(x, y, dx, dy, tap) {
     const r = setRay(x, y), sp = Math.hypot(dx, dy)
     let id = null
+    if (matin.E.poste !== null) { // devant les cadeaux ou à un poste d'observation
+      if (matin.E.poste === 'cadeaux') for (const it of cadeaux.items) if (near(r, it.centre, it.w * 0.62)) { id = 'cadeau' + it.i; if (tap) matin.ouvrir(it.i); break }
+      hoverId = id; canvas.style.cursor = id ? 'pointer' : drag ? 'grabbing' : 'grab'; prevDir.copy(r.direction); return
+    }
+    if (S.p > 0.985 && matin.libre) for (const it of cadeaux.items) if (near(r, it.centre, 2.7)) { id = 'cadeaux'; if (tap) matin.aller('cadeaux'); break }
     // niveau 6
     if (S.attente !== null && (near(r, STAR, 2.4) || near(r, guidePos, 0.9))) { id = 'star'; if (tap) ignite() }
     if (!S.awake && near(r, guidePos, 0.6)) { id = 'guide'; if (tap) wake(true) }
@@ -74,7 +81,7 @@ export function buildPlay(ctx) {
     if (!id && S.p > 0.985) {
       const c = r.origin, w = r.direction, k = -(c.x * w.x + c.z * w.z) / (w.x * w.x + w.z * w.z) // passage au plus près du tronc
       const cache = Math.hypot(c.x + w.x * k, c.z + w.z * k) < 19 * (1 - clamp((c.y + w.y * k) / 62))
-      if (!cache) for (const m of monuments) if (m.p.x * c.x + m.p.z * c.z < 0 && near(r, m.p, m.r)) { id = 'lieu' + m.nom; if (tap) { audio.cane(monuments.indexOf(m) + 1); ui.toast(m.nom); ui.done('fin') } break }
+      if (!cache) for (const m of monuments) if (m.p.x * c.x + m.p.z * c.z < 0 && near(r, m.p, m.r)) { id = 'lieu' + m.nom; if (tap) { audio.cane(monuments.indexOf(m) + 1); ui.done('fin'); if (POSTES[m.nom]) matin.aller(POSTES[m.nom]); else ui.toast(BIO) } break }
     }
     // ampoules entremêlées
     if (S.level === 2 || S.level === 1) {
@@ -96,18 +103,18 @@ export function buildPlay(ctx) {
   let lx = 0, ly = 0, downAt = null
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') cam.ptr.set((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1))
-    if (drag) { const d = (e.clientX - drag.x) / innerWidth; S.orbitV = -d * 3.2 / Math.max(0.008, (e.timeStamp - drag.t) / 1000); S.orbit -= d * 3.2; if (Math.abs(S.orbit) > 0.5) ui.done('fin'); drag.x = e.clientX; drag.t = e.timeStamp }
+    if (drag && matin.E.poste !== null) { const h = innerHeight, f = (camera.fov * Math.PI) / 180, dx = (e.clientX - drag.x) / h * f, dy = (e.clientY - drag.y) / h * f; if (Math.abs(dx) + Math.abs(dy) > 0.001) { matin.tourner(dx, dy); matin.E.yv = clamp(dx / Math.max(0.008, (e.timeStamp - drag.t) / 1000), -2, 2) } drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp } else if (drag) { const d = (e.clientX - drag.x) / innerWidth; S.orbitV = -d * 3.2 / Math.max(0.008, (e.timeStamp - drag.t) / 1000); S.orbit -= d * 3.2; if (Math.abs(S.orbit) > 0.5) ui.done('fin'); drag.x = e.clientX; drag.t = e.timeStamp }
     if (e.target === canvas && !(e.pointerType === 'touch')) sweep(e.clientX, e.clientY, e.clientX - lx, e.clientY - ly, false)
     lx = e.clientX; ly = e.clientY
   }, { passive: true })
   canvas.addEventListener('pointerdown', (e) => {
     audio.gesture(); downAt = { x: e.clientX, y: e.clientY }; lx = e.clientX; ly = e.clientY
-    if (S.p > 0.985) { drag = { x: e.clientX, t: e.timeStamp }; S.orbitV = 0; canvas.setPointerCapture?.(e.pointerId) }
+    if (S.p > 0.985) { drag = { x: e.clientX, y: e.clientY, t: e.timeStamp }; S.orbitV = 0; canvas.setPointerCapture?.(e.pointerId) }
   })
   canvas.addEventListener('pointerup', (e) => { drag = null; if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) sweep(e.clientX, e.clientY, 0, 0, true); downAt = null })
   addEventListener('pointercancel', () => { drag = null; downAt = null })
   // au doigt, glisser fait monter ET agit sur ce qu'on effleure
-  canvas.addEventListener('touchmove', (e) => { const q = e.touches[0]; sweep(q.clientX, q.clientY, q.clientX - lx, q.clientY - ly, false); lx = q.clientX; ly = q.clientY }, { passive: true })
+  canvas.addEventListener('touchmove', (e) => { const q = e.touches[0]; if (matin.E.poste === null) sweep(q.clientX, q.clientY, q.clientX - lx, q.clientY - ly, false); lx = q.clientX; ly = q.clientY }, { passive: true })
   for (const ev of ['keydown', 'pointerup', 'touchend']) addEventListener(ev, (e) => { if (!e.target.closest?.('#sound')) audio.gesture() }, { passive: true })
 
   return {

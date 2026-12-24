@@ -2,6 +2,7 @@
 // une fois lancée, elle ne dépend plus du rythme des images. Les bruitages sont des échantillons calculés ici, une source par note.
 import urlMontee from './son/montee.mp3?url'
 import urlFinale from './son/finale.mp3?url'
+import { AIR, TEMPS } from './cadeaux.js'
 const hz = (m) => 440 * 2 ** ((m - 69) / 12)
 const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]
 // repères des deux fichiers, en secondes : un couplet dure 36 s
@@ -111,6 +112,24 @@ export const audio = {
   lucioles(k) { if (!ready() || ctx.currentTime - lastSnow < .09) return; lastSnow = ctx.currentTime; for (let i = 0; i < 3; i++) glass(PENTA[4 + Math.floor(Math.random() * 7)] + 12, lastSnow + i * .07, .014 + .014 * k) },
   main(i) { // une main se pose : la terre cuite résonne, puis la note monte à chaque trou bouché
     if (!ready()) return; const t = ctx.currentTime; tone(hz(50), t, { g: .22, d: .5 }); hiss(t, { f: 900, g: .08, d: .08, a: .002 }); [0, 2, 4].forEach((n, j) => glass(PENTA[Math.min(10, i + n)] + 12, t + .06 + j * .08, .04)) },
+  toc() { if (!ready()) return; const t = ctx.currentTime; for (const d of [0, .13]) { tone(190, t + d, { g: .16, d: .12 }); hiss(t + d, { f: 1400, g: .05, d: .05, a: .001 }) } },
+  cadeau(i) { // le ruban, le couvercle, puis la voix de chaque surprise
+    if (!ready()) return; const t = ctx.currentTime, s = t + .85
+    hiss(t, { f: 5200, g: .05, d: .5, a: .12 }); tone(140, t + .5, { g: .14, d: .16 }); [0, 2, 4, 7].forEach((k, j) => glass(PENTA[k + 2] + 12, s - .2 + j * .07, .04))
+    if (i === 0) for (const d of [.2, .48]) { tone(415, s + d, { g: .07, d: .2, a: .01 }); tone(523, s + d, { g: .06, d: .2, a: .01 }) }
+    else if (i === 1) { hiss(s, { f: 1800, g: .07, d: 1.1, a: .35 }); [60, 64, 67].forEach((m, j) => glass(m + 12, s + .5 + j * .12, .05)) }
+    else if (i === 2) for (let j = 0; j < 9; j++) { const a = s + j * .17 + Math.random() * .08, f = 420 + Math.random() * 500, o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f * 2.1, a + .09); e.gain.setValueAtTime(0, a); e.gain.linearRampToValueAtTime(.05, a + .01); e.gain.exponentialRampToValueAtTime(.0001, a + .14); o.connect(e).connect(sfx); o.start(a); o.stop(a + .2) }
+    else if (i === 3) this.balafon(t + .8 + .9)
+    else if (i === 4) { for (const [d, g] of [[0, .3], [.34, .2], [.5, .2], [.68, .3]]) { tone(78, s + d, { g, d: .4 }); hiss(s + d, { f: 600, g: .06, d: .06, a: .001 }) } }
+    else { [60, 64, 67, 72, 76, 79, 84].forEach((m, j) => bellTone(m, s + j * .13, .06)); hiss(s, { f: 8000, g: .02, d: 2.4, a: .6 }) } },
+  balafon(t) { // la mélodie de « Mon beau sapin », lames de bois et calebasses ; la musique s'efface
+    const N = [67, 69, 71, 72, 74, 76, 77]; let a = 0
+    for (const [k, d] of AIR) { const m = N[k]; frappe(lame('b' + m, hz(m), [[1, 1, 1], [2, .1, .7], [3.93, .4, .28], [9.2, .12, .1]], .75), t + a, .3, (k - 3) * .12); a += d * TEMPS }
+    mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(.05 * VOLUME, t - .6, .2); mus.gain.setTargetAtTime(VOLUME, t + a + .3, 1.1) },
+  aube() { // les oiseaux se répondent pendant que la lumière monte
+    if (!ready()) return; const T = ctx.currentTime; tone(hz(48), T + .5, { g: .1, d: 7, a: 2.5 }); tone(hz(55), T + 2, { g: .07, d: 7, a: 2.5 })
+    for (let j = 0; j < 15; j++) { const a = T + 2.5 + j * .95 + Math.random() * .6, f = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4), loin = .012 + Math.random() * .014
+      for (let q = 0; q < n; q++) { const s = a + q * .13, o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.setValueAtTime(f * (1 + .12 * (q % 2)), s); o.frequency.exponentialRampToValueAtTime(f * (q % 2 ? .8 : 1.28), s + .08); e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(loin, s + .015); e.gain.exponentialRampToValueAtTime(.0001, s + .1); o.connect(e).connect(sfx); o.start(s); o.stop(s + .12) } } },
   wish() { if (!ready()) return; const t = ctx.currentTime; for (let i = 0; i < 26; i++) glass(PENTA[Math.floor(Math.random() * 11)] + 12, t + .25 + i * .1 + Math.random() * .06, .022) },
   sleigh(d = 7) { // grelots du traîneau, qui approchent puis s'éloignent
     if (!ready()) return; const t = ctx.currentTime

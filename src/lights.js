@@ -137,10 +137,10 @@ export function buildBulbs(tier) {
         vC=iC*iO*fade*(1.-fogAmount(d)*.82)*mix(.55,.34,coc);
         mv.xyz += normalize(-mv.xyz)*min(.5,d*.3);
         mv.xy+=position.xy*s*step(.01,iO); gl_Position=projectionMatrix*mv; }`,
-    fragment: /* glsl */ `varying vec2 vU; varying vec3 vC; varying float vB;
+    fragment: /* glsl */ `varying vec2 vU; varying vec3 vC; varying float vB; uniform float uJour;
       void main(){ float r=length(vU); if(r>1.) discard;
         float g=exp(-r*r*5.5)*(1.-r); g*=1.5; float disc=smoothstep(1.,.9,r)*(.55+.45*r*r)*.42;
-        gl_FragColor=vec4(vC*mix(g,disc,vB*.85),1.); }`,
+        gl_FragColor=vec4(vC*mix(g,disc,vB*.85)*mix(1.,.55,uJour),1.); }`,
   }))
   halo.frustumCulled = false; halo.renderOrder = 20; halo.layers.enable(2)
 

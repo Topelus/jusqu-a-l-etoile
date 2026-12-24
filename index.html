@@ -55,10 +55,22 @@
       <p>Ce sapin, nous l’avons allumé ensemble.</p>
       <p class="ghezo">Comme le voulait le roi Ghézo, chacun a bouché un trou de la jarre.</p>
       <div class="row">
-        <button id="wish-late" class="btn gold" type="button">Écrire mon vœu dans le ciel</button>
-        <button id="photo" class="btn" type="button">Garder une photo</button>
-        <button id="offer-open" class="btn" type="button">Offrir cette montée</button>
+        <button id="ouvrir" class="btn gold" type="button"><span class="l">Ouvrir les cadeaux</span><span class="c">Ouvrir les cadeaux</span></button>
+        <button id="promener" class="btn" type="button"><span class="l">Voir le sapin d’ailleurs</span><span class="c">Voir d’ailleurs</span></button>
+        <button id="wish-late" class="btn" type="button"><span class="l">Écrire mon vœu dans le ciel</span><span class="c">Mon vœu</span></button>
+        <button id="photo" class="btn" type="button"><span class="l">Garder une photo</span><span class="c">Photo</span></button>
+        <button id="offer-open" class="btn" type="button"><span class="l">Offrir cette montée</span><span class="c">Offrir</span></button>
         <button id="down" class="btn" type="button">Redescendre</button>
+      </div>
+    </section>
+    <button id="heure" class="btn" type="button" hidden>Revenir à la nuit</button>
+    <div id="boites" role="group" aria-label="Les six cadeaux" inert></div>
+    <section id="poste" aria-label="Autour du sapin" inert>
+      <div id="carte" aria-live="polite"><h3></h3><p></p></div>
+      <div class="row">
+        <button id="retour" class="btn gold" type="button">Revenir au sapin</button>
+        <button id="suivant" class="btn" type="button">Lieu suivant</button>
+        <span id="compte"></span>
       </div>
     </section>
     <p id="live" class="sr" aria-live="polite"></p>
@@ -82,6 +94,12 @@
       <p id="offer-out" class="out" role="status"></p>
       <div class="row"><button class="btn gold" type="submit">Créer le lien</button><button id="offer-close" class="btn" type="button">Fermer</button></div>
     </form>
+  </dialog>
+  <dialog id="lieux" aria-labelledby="lieux-t">
+    <h2 id="lieux-t">Voir le sapin d’ailleurs</h2>
+    <p>Choisis où te tenir. Tu peux aussi toucher un monument.</p>
+    <div class="liste"></div>
+    <button id="lieux-close" class="btn" type="button">Fermer</button>
   </dialog>
   <section id="fallback" hidden>
     <h1>Jusqu’à l’étoile</h1>

@@ -14,6 +14,8 @@ import { takePhoto } from './photo.js'
 import { keepouts } from './layout.js'
 import { Post } from './post.js'
 import { buildUI } from './ui.js'
+import { buildCadeaux } from './cadeaux.js'
+import { buildMatin } from './matin.js'
 import { audio } from './audio.js'
 
 const $ = (s) => document.querySelector(s)
@@ -53,6 +55,7 @@ async function start() {
   mark('décorations')
   const messages = buildMessages(renderer, dedication); mark('messages')
   const wish = buildWish(), santa = buildSanta(parts)
+  const cadeaux = buildCadeaux(parts)
   const aside = stations.map((s) => { // de quel côté du chemin se trouve chaque message, et à quelle distance
     let best = 1e9, bu = s.u; const q = new THREE.Vector3()
     for (let u = s.u; u < s.u + 0.09; u += 0.0005) { at(u, q); const d = Math.hypot(q.x - s.msg.x, q.z - s.msg.z); if (d < best) { best = d; bu = u } }
@@ -61,13 +64,14 @@ async function start() {
   })
   const dolls = buildDolls(aside)
   dolls.phrase = (i) => `${PERSONNAGES[i].nom} : « ${PERSONNAGES[i].dit.replace(/ ([!?:])/g, ' $1')} »`
-  scene.add(guide.fly, dolls.group, guirlandes, wish.group, santa.group, tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group)
+  scene.add(guide.fly, dolls.group, guirlandes, wish.group, santa.group, tree.group, bulbs.group, world.group, orn.group, parts.mesh, guide.g, messages.group, cadeaux.group)
   for (const g of [tree.group, bulbs.group, world.group, orn.giftMesh, guirlandes]) g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false })
   const post = new Post(renderer, tier), F = post.final.uniforms
 
   // ---------- dimensions ----------
+  const lune = new THREE.Vector3(); let matin = null
   let dpr = Math.min(devicePixelRatio || 1, tier.dpr, Math.sqrt(tier.pixels / (innerWidth * innerHeight))), W = 0, Hh = 0
-  const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; U.uMoonDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); world.place(w / h); dolls.fit(w / h); camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
+  const lens = (w, h) => { const [a, e] = w / h > 1.15 ? [0.613, 0.655] : [0.86, 0.79]; lune.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); U.uMoonDir.value.copy(lune); matin?.lune.copy(lune); world.place(w / h); matin ? matin.place(w / h) : cadeaux.place(w / h); dolls.fit(w / h); camera.aspect = w / h; camera.fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70); camera.updateProjectionMatrix() }
   function resize(force) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
     if (!force && w === W && h === Hh) return
@@ -114,7 +118,12 @@ async function start() {
     summit: () => { audio.gesture(); if (!S.awake) wake(); if (S.p > CLIMB_END - 0.004 && S.ignited !== null) { ignite(); return } travel(CLIMB_END, lerp(3, 9, 1 - S.p / CLIMB_END), () => { if (S.ignited !== null) setTimeout(ignite, 500) }) },
     auto: () => { audio.gesture(); if (S.auto?.kind === 'climb') return setAuto(null); if (!S.awake) wake(); if (scrollP() > 0.99) scrollToP(0); setAuto({ kind: 'climb' }) },
     sound: () => audio.toggle(),
-    down: () => { travel(0.0001, 6) },
+    down: () => { matin.ranger(); travel(0.0001, 6) },
+    aller: (id) => { audio.gesture(); matin.aller(id) },
+    retour: () => { audio.gesture(); if (matin.E.dernier !== null) matin.aube(); else matin.aller(null) },
+    suivant: () => { audio.gesture(); if (matin.E.poste === 'cadeaux') { matin.E.dernier ??= S.t; matin.aube() } else matin.suivant() },
+    ouvrir: (i) => { audio.gesture(); matin.ouvrir(i) },
+    heure: () => { audio.gesture(); matin.lever(matin.E.jourVise ? 0 : 1) },
     main: () => main(), // pas de main posée par un double clic en arrivant
     wish: (name, text) => { // confié au départ, il voyage avec la petite lumière ; confié à la fin, il s'écrit aussitôt
       audio.gesture(); wish.set(name, text); document.body.classList.toggle('has-wish', wish.has)
@@ -126,6 +135,7 @@ async function start() {
     photo: async () => photo(),
   })
   audio.onchange = (m) => ui.setSound(m)
+  matin = buildMatin({ S, cam, camera, world, cadeaux, parts, audio, wish, reduced, ui }); matin.lune.copy(lune); matin.place(camera.aspect)
 
   function travel(to, dur, done) {
     if (reduced.matches) { scrollToP(to); setAuto(null); done?.(); return }
@@ -196,6 +206,13 @@ async function start() {
     }
     if (e.target.closest?.('input,button,a,dialog') && [' ', 'Enter'].includes(e.key)) return
     if (e.target.closest?.('input')) return
+    if (document.querySelector('dialog[open]')) return
+    if (matin.E.poste !== null) { // devant les cadeaux ou à un poste : les flèches font regarder autour
+      const q = { ArrowLeft: [0.09, 0], ArrowRight: [-0.09, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07] }[e.key]
+      if (e.key === 'Escape') { if (matin.E.dernier !== null) matin.aube(); else matin.aller(null) } else if (q) { e.preventDefault(); matin.tourner(...q) } else if (['PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) e.preventDefault()
+      return
+    }
+    if (S.p > 0.985 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); S.orbitV += e.key === 'ArrowLeft' ? 0.35 : -0.35; return }
     const step = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5, ' ': 4 }[e.key]
     if (e.key === 'End' || e.key === 'Home') { e.preventDefault(); travel(e.key === 'End' ? CLIMB_END : 0.0001, 5); return }
     if (!step) return
@@ -211,6 +228,7 @@ async function start() {
   let frame = 0
   const moved = new THREE.Vector3(1e3, 0, 0)
   const locals = [...orn.bellItems, ...orn.caneItems].map((i) => i.g).concat(orn.flakeItems.map((i) => i.m))
+  let jourUI = false
   let faceTick = 0, envFor = null, envSwap = 0
   const stops = [0, ...stationP, CLIMB_END, 1]
   let shownStop = 0
@@ -251,6 +269,7 @@ async function start() {
     guide.attend = S.attente !== null
   }
 
+  const matinBase = {}
   function update(dt) {
     S.t += dt
     const t = S.t
@@ -268,23 +287,27 @@ async function start() {
     let sw = 0, si = -1
     stations.forEach((s, i) => { const w = stationWeight(i, u); if (w > sw) { sw = w; si = i } })
     if (si >= 0) cam.look.lerp(v1.copy(stations[si].msg).setY(stations[si].msg.y - (si === 3 ? 0.32 : 0) - (camera.aspect < 0.95 && si ? 0.5 : 0)), sw)
+    let fov = clamp(lerp(70, 54, (camera.aspect - 0.5) / 0.9), 54, 70)
     let vx = camera.aspect < 0.8 ? 0.055 * (1 - smooth(0, 0.4, r)) : 0, vy = 0 // en portrait, on laisse la place au repère de progression
     if (r > 0) {
       const wide = camera.aspect > 1.15
       const tanH = Math.tan((camera.fov * Math.PI) / 360)
       const roomy = !wide && (wish.has || S.photo) // en portrait, on recule un peu pour laisser le ciel au vœu
-      const D = Math.max(39 / tanH, (wide ? 0 : 25) / (tanH * camera.aspect)) * (roomy ? (S.photo ? 1.3 : 1.22) : 1)
+      const D = Math.max((wide ? 41.5 : 39) / tanH, (wide ? 0 : 25) / (tanH * camera.aspect)) * (roomy ? (S.photo ? 1.3 : 1.22) : 1)
       const az = 13.6 + 0.9 * k + (S.orbit + Math.sin(t * 0.09) * 0.22 * smooth(0.95, 1, r))
       const rad = lerp(9, D, Math.pow(k, 1.7)), y = lerp(62.4, 15, smooth(0.08, 1, k))
-      v1.set(Math.sin(az) * rad, y, Math.cos(az) * rad); v2.set(0, lerp(STAR.y, 32.5, smooth(0, 0.92, k)), 0)
+      v1.set(Math.sin(az) * rad, y, Math.cos(az) * rad); v2.set(0, lerp(STAR.y, wide ? 29.6 : 31, smooth(0, 0.92, k)), 0)
       cam.pos.copy(v1); cam.look.copy(v2)
-      if (wide) vx = -0.17 * smooth(0.55, 1, k); else vy = (roomy ? -0.13 : -0.075) * smooth(0.55, 1, k)
+      if (wide) vx = -0.17 * smooth(0.55, 1, k); else vy = (S.photo ? -0.13 : wish.has ? -0.07 : -0.045) * smooth(0.55, 1, k)
     }
+    const base = matinBase; base.pos = cam.pos; base.look = cam.look; base.fov = fov; base.vx = vx; base.vy = vy
+    const ailleurs = !S.photo && matin.camera(dt, t, base); vx = base.vx; vy = base.vy
+    if (Math.abs(camera.fov - base.fov) > 0.001) { camera.fov = base.fov; camera.updateProjectionMatrix() }
     if (!reduced.matches) {
       cam.ptrS.x = damp(cam.ptrS.x, cam.ptr.x, 3, dt); cam.ptrS.y = damp(cam.ptrS.y, cam.ptr.y, 3, dt)
       const kP = 1 - 0.55 * sw
       v1.copy(cam.look).sub(cam.pos).setY(0).normalize(); v2.set(-v1.z, 0, v1.x)
-      const amp = r > 0.3 ? 3 : 0.34
+      const amp = ailleurs ? 0.12 : r > 0.3 ? 3 : 0.34
       cam.pos.addScaledVector(v2, cam.ptrS.x * amp * kP + Math.sin(t * 0.5) * 0.05); cam.pos.y += cam.ptrS.y * amp * 0.6 * kP + Math.sin(t * 0.73) * 0.04
       if (p < 0.05) cam.pos.y = Math.max(cam.pos.y, 1.1)
     }
@@ -342,6 +365,8 @@ async function start() {
     U.uTreeGlow.value = S.starOn * 0.72 * smooth(0.1, 0.7, k)
     bulbs.halo.material.uniforms.uBokeh.value = 1 - smooth(0.06, 0.35, k); U.uTime.value = t; U.uWind.value = reduced.matches ? 0 : L('wind')
     world.skyU.uClear.value = L('sky'); world.skyU.uAurora.value = S.starOn * smooth(0.15, 0.8, k) * 0.85
+    U.uVue.value = smooth(0.35, 0.8, k)
+    matin.lumiere(dt, t, k, F); if (matin.E.jour > 0.02 !== jourUI) { jourUI = !jourUI; ui.matin(jourUI) }
     world.far.visible = U.uFogD.value < 0.032
     world.snowU.uAmount.value = L('snow'); world.snowU.uLuciole.value = L('luc')
     if (world.far.visible) world.update(t, reduced.matches || S.photo)
@@ -353,7 +378,7 @@ async function start() {
 
     if (r > 0.9 && S.moonPass) { S.moonPass = false; santa.F.next = Math.min(santa.F.next, t + (wish.has ? 5 : 2)) }
     // le ciel : traîneau devant la lune près de la cime, puis au-dessus du sapin illuminé
-    if (!reduced.matches && !S.photo && !santa.F.on && t > santa.F.next) {
+    if (!reduced.matches && !S.photo && !santa.F.on && t > santa.F.next && matin.E.jour === 0) { // au matin, il est rentré
       if (p > 0.742 && p < 0.815) { const m = U.uMoonDir.value; santa.fly({ az: Math.atan2(m.x, m.z), el: Math.asin(m.y) - 0.01, sweep: 0.5, dur: 9, len: camera.aspect > 1.15 ? 52 : 40, arch: 0.02 }); S.moonPass = true; audio.sleigh(8) }
       else if (r > 0.97) { const wide = camera.aspect > 1.15; santa.fly({ az: 14.5 + Math.PI + S.orbit, el: wide ? 0.3 : 0.27, sweep: wide ? 0.95 : 0.5, dur: wide ? 15 : 12, len: wide ? 46 : 38, arch: 0.07, dir: santa.F.passes % 2 ? -1 : 1 }); audio.sleigh(9) }
     }
@@ -381,15 +406,24 @@ async function start() {
     parts.update(dt)
     // le tri du feuillage peut sauter une image, sauf si la caméra saute
     if (++frame % tier.sortEvery === 0 || moved.distanceToSquared(cam.pos) > 0.6) { tree.update(camera, smooth(0.2, 0.6, k)); moved.copy(cam.pos) }
-    if (frame % 12 === 0) for (const o of locals) o.visible = o.position.distanceToSquared(cam.pos) < (r > 0.02 ? 1e9 : 900)
+    if (frame % 12 === 0) for (const o of locals) o.visible = o.position.distanceToSquared(cam.pos) < (r > 0.02 ? 1e9 : 900) && k < 0.98
 
     // netteté
     const fd = r > 0 ? lerp(8, 90, k) : lerp(guidePos.distanceTo(cam.pos), si >= 0 ? stations[si].msg.distanceTo(cam.pos) : 5, smooth(0.1, 0.6, sw))
     F.focus.value = damp(F.focus.value, fd, r > 0 ? 20 : 6, dt); U.uFocus.value = F.focus.value
     F.dof.value = lerp(1, 0, smooth(0.1, 0.5, k)) * lerp(1, 0.8, sw)
+    if (k > 0.8) matin.net(F, smooth(0.8, 1, k))
+    U.uFocus.value = F.focus.value
     F.exposure.value = L('exp') + (S.ignited !== null ? 0.9 * Math.exp(-(t - S.ignited) * 2.2) : 0)
-    F.bloom.value = 0.062; F.time.value = t % 7; F.fade.value = S.fade
-    ui.update({ p, u, r, k, lvl, target: S.target, awake: S.awake, ignited: S.ignited !== null, station: sw > 0.5 ? si : -1, attente: S.attente === null ? null : clamp((t - S.attente) / ATTENTE), t })
+    F.bloom.value = 0.062; F.time.value = t % 7; F.fade.value = Math.max(S.fade, matin.E.fade)
+    // les cadeaux : présents dès que le sapin se voit de dehors
+    cadeaux.group.visible = k > 0.35
+    if (cadeaux.group.visible) {
+      const pres = matin.E.poste === 'cadeaux' ? matin.E.k : matin.E.poste === null ? 1 - matin.E.k : 0
+      cadeaux.update(dt, t, pres, smooth(0.9, 1, k) * (S.photo ? 0 : 1), reduced.matches); matin.suite(dt, t)
+      if (matin.E.poste === 'cadeaux') cadeaux.items.forEach((it, i) => { v1.copy(it.centre).project(camera); v2.copy(it.centre).applyMatrix4(camera.matrixWorldInverse); ui.boite(i, (v1.x + 1) * W / 2, (1 - v1.y) * Hh / 2, Math.max(26, it.w * 0.62 * it.g.scale.x * Hh / (2 * -v2.z * Math.tan(camera.fov * Math.PI / 360)))) })
+    }
+    ui.update({ p, u, r, k, lvl, target: S.target, awake: S.awake, ignited: S.ignited !== null, station: sw > 0.5 ? si : -1, poste: matin.E.poste, attente: S.attente === null ? null : clamp((t - S.attente) / ATTENTE), t })
     audio.update(dt, p, U.uWind.value)
   }
 
@@ -406,11 +440,11 @@ async function start() {
     }
     envSwap = orn.captureFace(envFor.now, true) ? 0 : 1
   }
-  function draw() { reflections(); post.render(scene, camera) }
+  function draw() { reflections(); matin.ombres(renderer, scene); post.render(scene, camera) }
 
   // ---------- interactions ----------
   const { buildPlay } = await import('./play.js')
-  const play = buildPlay({ monuments: world.monuments, canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give })
+  const play = buildPlay({ monuments: world.monuments, canvas, camera, cam, S, bulbs, tree, orn, parts, messages, guidePos, audio, ui, ignite, wake, reduced, santa, dolls, give, matin, cadeaux })
 
   // ---------- qualité adaptative ----------
   // La définition suit la machine : mesurée avant l'affichage, puis corrigée en moins d'une seconde quand ça ralentit.
@@ -478,7 +512,7 @@ async function start() {
   setTimeout(() => { $('#loader').classList.add('gone'); setTimeout(() => $('#loader').remove(), 900) }, 120)
 
   if (import.meta.env.DEV) {
-    window.D = { A, OUV, poserJarre, guide, dolls, give, ignite, aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
+    window.D = { A, update, draw, matin, cadeaux, OUV, poserJarre, guide, dolls, give, ignite, aside, wish, santa, photo, marks, THREE, S, U, tree, bulbs, camera, renderer, post, world, orn, messages, tier, stat, stationP, levelStartP, CLIMB_END, stations, cam, play, audio, guidePos, get dpr() { return dpr },
       // avance la simulation sans attendre l'horloge, pour vérifier chaque niveau
       go(p, secs = 3) { running = false; S.awake || wake(); setAuto(null); scrollToP(p); S.target = p; S.p = p; for (let i = 0; i < secs * 30; i++) { scrollToP(p); S.p = p; update(1 / 30) } for (let i = 0; i < 7; i++) reflections(); draw() },
       run() { running = true },

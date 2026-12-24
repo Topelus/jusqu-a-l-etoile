@@ -5,13 +5,15 @@ import { STAR } from './path.js'
 // ---------- Le vœu écrit en étoiles ----------
 // Placé en coordonnées d'écran (donc toujours lisible), mais au fond du ciel : le sapin passe devant.
 const MAX = 5200
+// additif la nuit (alpha nul), couvrant le jour
+const JOUR_NUIT = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }
 export function buildWish() {
   const g = new THREE.BufferGeometry()
   const pos = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3), rnd = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3)
   g.setAttribute('position', pos); g.setAttribute('rnd', rnd); g.setDrawRange(0, 0)
   const uni = { uT: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uPx: { value: 3 }, uAsp: { value: 1 }, uStill: { value: 0 } }
   const pts = new THREE.Points(g, material({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uni,
+    transparent: true, depthWrite: false, ...JOUR_NUIT, uniforms: uni,
     vertex: /* glsl */ `attribute vec3 rnd; uniform float uT,uPx,uAsp,uStill; uniform vec2 uFrom; uniform float uTime; varying float vA;
       void main(){
         float k=clamp((uT-rnd.x)/1.25,0.,1.); float e=1.-pow(1.-k,3.); if(uStill>.5) e=1.;
@@ -20,16 +22,16 @@ export function buildWish() {
         float tw=.72+.28*sin(uTime*(1.2+rnd.z*2.2)+rnd.y*40.);
         vA=smoothstep(0.,.12,k)*mix(1.,tw,e)*(1.+2.2*exp(-pow((k-1.)*7.,2.))*step(k,.999));
         gl_Position=vec4(p,.99995,1.); gl_PointSize=uPx*(.75+.75*rnd.z)*(1.+1.4*(1.-e)); }`,
-    fragment: `varying float vA; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float s=1.-r; gl_FragColor=vec4(vec3(1.,.86,.6)*vA*(s*1.4+s*s*s*2.2),1.); }`,
+    fragment: `varying float vA; uniform float uJour; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float s=1.-r; gl_FragColor=vec4(vec3(1.,.86,.6)*vA*(s*1.4+s*s*s*2.2)*mix(1.,.8,uJour),0.); }`,
   })); pts.frustumCulled = false; pts.renderOrder = 12; pts.visible = false
   // lueur continue derrière les étoiles, pour que le texte reste net même sur petit écran
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace
   const qg = new THREE.PlaneGeometry(1, 1)
   const glow = new THREE.Mesh(qg, material({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: tex }, uBox: { value: new THREE.Vector4() }, uA: { value: 0 } },
+    transparent: true, depthWrite: false, ...JOUR_NUIT, uniforms: { map: { value: tex }, uBox: { value: new THREE.Vector4() }, uA: { value: 0 } },
     vertex: `varying vec2 vUv; uniform vec4 uBox; void main(){ vUv=uv; gl_Position=vec4(uBox.xy+position.xy*uBox.zw,.99996,1.); }`,
-    fragment: `varying vec2 vUv; uniform sampler2D map; uniform float uA; void main(){ float wipe=smoothstep(0.,.12,uA*1.12-vUv.x); gl_FragColor=vec4(vec3(1.,.74,.42)*texture2D(map,vUv).r*.62*wipe,1.); }`,
+    fragment: `varying vec2 vUv; uniform sampler2D map; uniform float uA,uJour; void main(){ float wipe=smoothstep(0.,.12,uA*1.12-vUv.x), m=texture2D(map,vUv).r*wipe, j=smoothstep(.35,.75,uJour); gl_FragColor=vec4(mix(vec3(1.,.74,.42)*.62,vec3(.13,.03,.09),j)*m,m*j*.92); }`, // le matin, l'encre devient sombre sous la poussière d'étoiles
   })); glow.frustumCulled = false; glow.renderOrder = 11; glow.visible = false
   const group = new THREE.Group(); group.add(glow, pts)
   const S = { name: '', wish: '', t0: null, last: '' }
