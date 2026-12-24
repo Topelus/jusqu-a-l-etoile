@@ -64,7 +64,7 @@ body:not(.awake) #levels .lab { opacity: 0 }
 #end p { font-size: clamp(1.3rem, 2vw, 1.75rem); text-shadow: 0 1px 14px #050814 } #end .ghezo { font-size: clamp(1.1rem, 1.4vw, 1.3rem); max-width: 30ch; line-height: 1.3; margin-top: -.7rem }
 .final #end { opacity: 1; visibility: visible }
 .final #hint { left: auto; right: calc(var(--m) + env(safe-area-inset-right)) }
-.has-wish #end { top: 67% } @media (max-height: 760px) { .has-wish #end .ghezo { display: none } .has-wish #end { gap: 1rem } .has-wish #end h2 { font-size: clamp(3.4rem, 7vw, 6.4rem) } }
+.has-wish #end { top: auto; bottom: clamp(1rem, 5vh, 4rem); translate: none } @media (max-height: 880px) { .has-wish #end .ghezo { display: none } .has-wish #end { gap: 1rem } .has-wish #end h2 { font-size: clamp(3.4rem, 7vw, 6.4rem) } }
 .btn:disabled { opacity: .6; cursor: wait }
 
 /* devant les cadeaux et aux postes d'observation */
@@ -115,7 +115,8 @@ input { font: 500 1.2rem Grenze, serif; color: #2a0c08; background: #fdeccb; bor
   #end .l { display: none } #end .c { display: inline }
   .final #hint { left: 0; right: 0; top: auto; justify-content: center; text-align: center; padding: 0 1.2rem; bottom: calc(var(--m) + env(safe-area-inset-bottom) + 112px) }
   #end .btn { min-height: 44px } #carte { padding: .75rem 1rem .9rem } #carte h3 { font-size: 1.6rem } #carte p { font-size: 1.05rem } .voeu #carte p { font-size: 1.25rem }
-  .has-wish #end { top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(2.4rem, 12.6vw, 4.6rem) } .has-wish #end > p { display: none }
+  .has-wish:not(.en-poste) #heure { right: auto; left: var(--m); width: 48px; height: 48px; padding: 0; font-size: 0; display: grid; place-items: center } .has-wish:not(.en-poste) #heure::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: #ffd27a } .has-wish.jour:not(.en-poste) #heure::before { background: none; box-shadow: inset -6px 3px 0 1px #fff0cd } /* lune ou soleil : la place du titre */
+  .has-wish #end { bottom: auto; top: calc(env(safe-area-inset-top) + 1.4rem) } .has-wish #end h2 { font-size: clamp(2.4rem, 12.6vw, 4.6rem) } .has-wish #end > p { display: none }
 }
 @media (max-height: 480px) { #intro h1 { font-size: 3.4rem } #intro { gap: .7rem; bottom: 14px } #intro p { font-size: 1.05rem; max-width: 46ch } #levels { height: 56vh } #levels button { height: 30px } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; animation: none !important } }

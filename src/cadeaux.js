@@ -114,7 +114,7 @@ export function buildCadeaux(parts, camera) {
     halo.position.y = h * 0.62; halo.renderOrder = 21; halo.frustumCulled = false
     const cont = CONTENUS[i](), porte = new THREE.Group(); porte.add(cont.g); porte.visible = false
     g.add(boite, cv, jet, halo, porte); group.add(g)
-    return { i, g, w, h, hl, cv, noeud, rubans, couvercle, jet: fu.uK, halo: hu.uK, porte, cont, t: -1, tremble: 0, centre: new THREE.Vector3(), mats: [boite, couvercle, rubans, noeud].map((m) => m.material.uniforms.uLit) }
+    return { i, g, w, h, hl, lueurs: [jet, halo], cv, noeud, rubans, couvercle, jet: fu.uK, halo: hu.uK, porte, cont, t: -1, tremble: 0, centre: new THREE.Vector3(), mats: [boite, couvercle, rubans, noeud].map((m) => m.material.uniforms.uLit) }
   })
   group.traverse((o) => { if (o.isMesh) o.frustumCulled = false })
   const api = {
@@ -139,6 +139,7 @@ export function buildCadeaux(parts, camera) {
     // pres : 1 quand la caméra est devant les cadeaux ; repere : appel à les ouvrir, vu de loin
     update(dt, t, pres, repere, still) {
       for (const it of items) {
+        it.lueurs[0].visible = it.jet.value > 0.01; it.lueurs[1].visible = it.halo.value > 0.01
         const e = it.t < 0 ? 0 : still ? 9 : t - it.t
         it.tremble = Math.max(0, it.tremble - dt * 1.4)
         it.g.rotation.z = still ? 0 : Math.sin(t * 38) * 0.03 * it.tremble

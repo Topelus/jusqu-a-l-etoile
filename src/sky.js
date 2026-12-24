@@ -22,7 +22,7 @@ export function buildWish() {
         float tw=.72+.28*sin(uTime*(1.2+rnd.z*2.2)+rnd.y*40.);
         vA=smoothstep(0.,.12,k)*mix(1.,tw,e)*(1.+2.2*exp(-pow((k-1.)*7.,2.))*step(k,.999));
         gl_Position=vec4(p,.99995,1.); gl_PointSize=uPx*(.75+.75*rnd.z)*(1.+1.4*(1.-e)); }`,
-    fragment: `varying float vA; uniform float uJour; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float s=1.-r; gl_FragColor=vec4(vec3(1.,.86,.6)*vA*(s*1.4+s*s*s*2.2)*mix(1.,.8,uJour),0.); }`,
+    fragment: `varying float vA; uniform float uJour; void main(){ float r=length(gl_PointCoord-.5)*2.; if(r>1.) discard; float s=1.-r; gl_FragColor=vec4(vec3(1.,.86,.6)*vA*(s*1.4+s*s*s*2.2)*mix(1.,.045,smoothstep(.35,.75,uJour)),0.); }`,
   })); pts.frustumCulled = false; pts.renderOrder = 12; pts.visible = false
   // lueur continue derrière les étoiles, pour que le texte reste net même sur petit écran
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512
@@ -31,7 +31,7 @@ export function buildWish() {
   const glow = new THREE.Mesh(qg, material({
     transparent: true, depthWrite: false, ...JOUR_NUIT, uniforms: { map: { value: tex }, uBox: { value: new THREE.Vector4() }, uA: { value: 0 } },
     vertex: `varying vec2 vUv; uniform vec4 uBox; void main(){ vUv=uv; gl_Position=vec4(uBox.xy+position.xy*uBox.zw,.99996,1.); }`,
-    fragment: `varying vec2 vUv; uniform sampler2D map; uniform float uA,uJour; void main(){ float wipe=smoothstep(0.,.12,uA*1.12-vUv.x), m=texture2D(map,vUv).r*wipe, j=smoothstep(.35,.75,uJour); gl_FragColor=vec4(mix(vec3(1.,.74,.42)*.62,vec3(.13,.03,.09),j)*m,m*j*.92); }`, // le matin, l'encre devient sombre sous la poussière d'étoiles
+    fragment: `varying vec2 vUv; uniform sampler2D map; uniform float uA,uJour; void main(){ float wipe=smoothstep(0.,.12,uA*1.12-vUv.x), m=texture2D(map,vUv).r*wipe, j=smoothstep(.35,.75,uJour); m=mix(m,smoothstep(.12,.42,m),j); gl_FragColor=vec4(mix(vec3(1.,.74,.42)*.62,vec3(.1,.02,.07),j)*m,m*j*.97); }`, // le matin, l'encre devient sombre sous la poussière d'étoiles
   })); glow.frustumCulled = false; glow.renderOrder = 11; glow.visible = false
   const group = new THREE.Group(); group.add(glow, pts)
   const S = { name: '', wish: '', t0: null, last: '' }

@@ -75,6 +75,13 @@ export function buildUI(on) {
     try { await navigator.clipboard.writeText(url.href); out.textContent = 'Lien copié. Tu n’as plus qu’à l’envoyer.' } catch { out.textContent = url.href }
   })
 
+  // donne le focus dès que le bouton est affiché : il peut arriver après un fondu
+  let vise = 0
+  const viser = (cible, si, n = 0, moi = ++vise) => setTimeout(() => {
+    if (moi !== vise || !si() || document.querySelector('dialog[open]')) return
+    const b = cible(); b.focus({ preventScroll: true }); if (document.activeElement !== b && n < 12) viser(cible, si, n + 1, moi)
+  }, 150)
+
   return {
     awake() { body.classList.add('awake') },
     lit(i) { items[i].classList.add('lit') },
@@ -92,14 +99,14 @@ export function buildUI(on) {
     poste(id, l, n = 0, aube = false) {
       const avant = body.classList.contains('en-poste'), c = id === 'cadeaux'
       body.classList.toggle('en-poste', id !== null); poste.inert = id === null; boites.inert = !c; toastUntil = 0; hint.classList.remove('on')
-      if (id === null) { $('#end').inert = !isFinal; if (avant) setTimeout(() => { if (!body.classList.contains('en-poste') && isFinal) (origine ?? $('#ouvrir')).focus({ preventScroll: true }) }, 200); return } // une fois les boutons revenus
+      if (id === null) { $('#end').inert = !isFinal; if (avant) viser(() => origine ?? $('#ouvrir'), () => !body.classList.contains('en-poste') && isFinal); return } // une fois les boutons revenus
       if (!avant) origine = document.activeElement?.closest?.('#end') ? document.activeElement : $('#promener')
       $('#end').inert = true
       const s = $('#suivant'); s.hidden = c && !aube; s.textContent = c ? 'Lever le jour' : 'Lieu suivant'
       if (l) this.carte(l.nom, l.dit)
       else if (n === 0) this.carte('Six cadeaux t’attendent', `Ils viennent de ceux que tu as croisés dans le sapin. ${touch ? 'Touche' : 'Clique sur'} un cadeau pour l’ouvrir.`)
       else this.carte('Les cadeaux du matin', n < 6 ? `${touch ? 'Touche' : 'Clique sur'} un cadeau pour l’ouvrir.` : `${touch ? 'Touche' : 'Clique sur'} un cadeau pour le revoir.`)
-      setTimeout(() => { if (body.classList.contains('en-poste')) (c ? cases[0] : $('#retour')).focus({ preventScroll: true }) }, 150)
+      viser(() => (c ? cases[0] : $('#retour')), () => body.classList.contains('en-poste'))
     },
     heure(j, leve) { const b = $('#heure'); b.hidden = !leve; b.textContent = j ? 'Revenir à la nuit' : 'Revoir le jour'; if (j) live.textContent = 'Le jour se lève sur le Bénin.' },
     matin(v) { body.classList.toggle('jour', v); $('#end p').textContent = v ? 'Le jour se lève sur le Bénin.' : 'Ce sapin, nous l’avons allumé ensemble.' },

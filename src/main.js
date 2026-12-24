@@ -406,6 +406,7 @@ async function start() {
     parts.update(dt)
     // le tri du feuillage peut sauter une image, sauf si la caméra saute
     if (++frame % tier.sortEvery === 0 || moved.distanceToSquared(cam.pos) > 0.6) { tree.update(camera, smooth(0.2, 0.6, k)); moved.copy(cam.pos) }
+    dolls.group.visible = guirlandes.visible = messages.group.visible = k < 0.98 // cachés par les branches, vus de dehors
     if (frame % 12 === 0) for (const o of locals) o.visible = o.position.distanceToSquared(cam.pos) < (r > 0.02 ? 1e9 : 900) && k < 0.98
 
     // netteté

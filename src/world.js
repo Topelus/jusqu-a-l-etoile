@@ -78,12 +78,12 @@ export function buildWorld(tier) {
         c+=nuit*st*(.5+.9*fract(rn*57.))*(.75+.25*sin(uTime*2.+rn*900.))*smoothstep(.06,.4,h)*mix(vec3(.7,.82,1.),vec3(1.,.86,.66),fract(rn*91.)); }
         #endif
         if(uAurora>.01){ // Voie lactée
-          float q=dot(d,normalize(vec3(.62,.5,-.6)))+.05; float n=vnoise(d*7.)*.6+vnoise(d*17.)*.4;
-          float b=exp(-q*q*26.)*smoothstep(.16,.5,h);
+          float q=dot(d,normalize(vec3(.62,.5,-.6)))+.05, b=exp(-q*q*26.)*smoothstep(.16,.5,h);
+          if(b>.004){ float n=vnoise(d*7.)*.6+vnoise(d*17.)*.4;
           c+=uAurora*b*(.25+1.1*n*n)*mix(vec3(.16,.15,.36),vec3(.42,.24,.3),vnoise(d*4.+9.))*.75;
-          vec3 g2=d*190.; vec3 i2=floor(g2); c+=uAurora*b*step(.93,hash1(i2+2.))*smoothstep(.4,0.,length(fract(g2)-.5))*.5;
+          vec3 g2=d*190.; vec3 i2=floor(g2); c+=uAurora*b*step(.93,hash1(i2+2.))*smoothstep(.4,0.,length(fract(g2)-.5))*.5; }
         }
-        if(nuit>.01){ float m=dot(d,uMoonDir); c+=nuit*(smoothstep(.9983,.9986,m)*vec3(1.35,1.28,1.1)*(.7+.3*vnoise(d*34.)) + pow(max(m,0.),150.)*.2*vec3(.8,.78,.85)); }
+        if(nuit>.01){ float m=dot(d,uMoonDir); c+=nuit*(smoothstep(.9983,.9986,m)*vec3(1.35,1.28,1.1)*(m>.998?.7+.3*vnoise(d*34.):1.) + pow(max(m,0.),150.)*.2*vec3(.8,.78,.85)); }
         if(uJour>.001){ // le matin : bleu lavé en haut, or et rose à l'horizon, quelques nuages étirés
           float s=max(dot(d,uSoleil),0.);
           vec3 j=mix(vec3(.72,.34,.17),vec3(.085,.2,.44),pow(h,.46));
@@ -124,10 +124,10 @@ export function buildWorld(tier) {
       ${OMBRES}
       void main(){
         float d=distance(cameraPosition,vP);
-        float det=exp(-d*mix(.05,.028,uVue));
-        float n1=vnoise(vP*2.3), n2=vnoise(vP*9.), n3=vnoise(vP*.35);
-        vec3 bn=vec3(n1-.5+(n2-.5)*.45,0.,vnoise(vP*2.3+40.)-.5+(vnoise(vP*9.+9.)-.5)*.45);
-        vec3 n=normalize(normalize(vN)+bn*.6*det);
+        float det=max(0.,exp(-d*mix(.05,.034,uVue))-.06*uVue);
+        float n1=vnoise(vP*2.3), n2=.5, n3=vnoise(vP*.35); vec3 n=normalize(vN);
+        if(det>.001){ n2=mix(.5,vnoise(vP*9.),min(1.,det*(1.+30.*uVue)+1.-uVue)); // le grain fin se perd avec la distance
+          n=normalize(n+vec3(n1-.5+(n2-.5)*.45,0.,vnoise(vP*2.3+40.)-.5+(vnoise(vP*9.+9.)-.5)*.45)*.6*det); }
         float r=length(vP.xz);
         vec3 terre=mix(vec3(.36,.125,.05),vec3(.5,.21,.085),n1*.6+n2*.4);
         // petits cailloux de latérite
@@ -179,8 +179,8 @@ export function buildWorld(tier) {
           vec2 u=vec2(atan(vO.x,vO.z)*1.6,vO.y*2.4)*1.7; float m=fract(vPagne*7.3);
           vec2 f=fract(u)-.5; float ro=length(f); float t1=m<.5?smoothstep(.06,.0,abs(ro-.3)-.05)+smoothstep(.16,.1,ro):smoothstep(.06,.0,abs(fract(u.y+abs(f.x)*1.2)-.5)-.12);
           vec3 cl=m<.25?vec3(.95,.72,.2):m<.6?vec3(.93,.86,.7):vK.brg*.8+.05; K=mix(vK,cl,clamp(t1,0.,1.)*.75*smoothstep(95.,45.,dc)); }
-        else if(uGrain>.5&&vK.r<1.2&&dc<70.){ // matière vue de près : banco lissé à la main, bronze patiné
-          float g1=vnoise(vP*1.7), g2=vnoise(vP*6.3), g3=vnoise(vP*vec3(2.,17.,2.)); float pr=smoothstep(70.,18.,dc);
+        else if(uGrain>.5&&vK.r<1.2&&dc<50.){ // matière vue de près : banco lissé à la main, bronze patiné
+          float g1=vnoise(vP*1.7), g2=vnoise(vP*6.3), g3=vnoise(vP*vec3(2.,17.,2.)); float pr=smoothstep(50.,15.,dc);
           K=mix(vK,vK*(uGrain>1.5?mix(vec3(.72,.95,.9),vec3(1.35,1.12,.8),g1):vec3(.78+.44*g1))*(.82+.36*g2),pr); n=normalize(n+(vec3(g2,uGrain>1.5?g1:g3,vnoise(vP*6.3+20.))-.5)*(uGrain>1.5?.16:.42)*pr); }
         vec3 l=(ambient(n)+uMoonC*max(0.,dot(n,uMoonDir))*soleil(vP))*1.35;
         float r=length(vP.xz); vec3 t=normalize(vec3(-vP.x,28.-vP.y,-vP.z)); // le sapin allumé éclaire le village
