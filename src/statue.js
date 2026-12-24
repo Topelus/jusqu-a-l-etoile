@@ -62,9 +62,9 @@ export function peau(field, o, t, h, teinte) {
   const [nx, ny, nz] = t.map((l) => Math.ceil(l / h))
   const V = new Float32Array(nx * ny * nz).fill(1), id = (i, j, k) => i + nx * (j + ny * k)
   // grille grossière d'abord : on n'évalue finement que près de la surface
-  const B = 5
+  const B = 4
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
-    const c = field(o[0] + (i + B / 2) * h, o[1] + (j + B / 2) * h, o[2] + (k + B / 2) * h), far = Math.abs(c) > B * h * 1.35
+    const c = field(o[0] + (i + B / 2) * h, o[1] + (j + B / 2) * h, o[2] + (k + B / 2) * h), far = Math.abs(c) > B * h * 1.02
     for (let kk = k; kk < Math.min(nz, k + B); kk++) for (let jj = j; jj < Math.min(ny, j + B); jj++) for (let ii = i; ii < Math.min(nx, i + B); ii++) V[id(ii, jj, kk)] = far ? c : field(o[0] + ii * h, o[1] + jj * h, o[2] + kk * h)
   }
   const ix = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = []

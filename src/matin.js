@@ -26,7 +26,7 @@ export function buildMatin({ S, cam, camera, world, cadeaux, parts, audio, wish,
     const a = E.aspect, tall = a < 1.05, d = tall ? Math.max(17.5, 6.6 / (0.7 * a)) : Math.max(14.5, 16.2 / (0.577 * a)), r = (tall ? 23.5 : 24) + d
     const h = tall ? 14.5 : 9.4
     o.pos.set(Math.sin(AZ) * r, h, Math.cos(AZ) * r); o.look.set(Math.sin(AZ) * 14, tall ? 1 : 1.7, Math.cos(AZ) * 14); o.fov = tall ? lerp(70, 62, clamp((a - 0.5) / 0.5)) : 60
-    o.vx = a > 1.35 ? -0.11 : 0; o.vy = tall ? 0.06 : 0.03 // la place de la carte
+    o.vx = a > 1.95 ? -0.17 : a > 1.35 ? -0.11 : 0; o.vy = tall ? 0.06 : 0.03 // la place de la carte
   }
   const poser = (id, o, t) => { o.vx = 0; o.vy = 0; if (id === 'cadeaux') poseCadeaux(o); else { o.tall = E.aspect < 1.05; world.vues[id](o, t, reduced.matches); o.vx = E.aspect > 1.35 && id !== 'zem' ? -0.07 : 0; o.vy = E.aspect < 1.05 ? (id === 'zem' ? 0.17 : 0.07) : 0 } }
   const saisir = () => { depuis.pos.copy(vue.pos); depuis.look.copy(vue.look); depuis.fov = vue.fov; depuis.vx = vue.vx; depuis.vy = vue.vy }

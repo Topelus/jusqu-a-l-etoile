@@ -308,7 +308,7 @@ export function buildWorld(tier) {
   }
 
   // ---------- la statue de l'Amazone ----------
-  const statue = new THREE.Mesh(mergeGeometries([statueGeometry(tier.name === 'bas' ? 0.17 : 0.115), B(4.6, 0.9, 3.4, 0, -0.42, 0, [0.15, 0.115, 0.1]), B(6.2, 0.45, 4.8, 0, -1.0, 0, [0.11, 0.085, 0.075])]), farMat({ spots: 1, grain: 2 }))
+  const statue = new THREE.Mesh(mergeGeometries([statueGeometry(tier.name === 'bas' ? 0.17 : 0.125), B(4.6, 0.9, 3.4, 0, -0.42, 0, [0.15, 0.115, 0.1]), B(6.2, 0.45, 4.8, 0, -1.0, 0, [0.11, 0.085, 0.075])]), farMat({ spots: 1, grain: 2 }))
   statue.scale.setScalar(2.55); far.add(statue)
   const place = (aspect) => { // assez près du bord pour laisser la vedette au sapin
     const q = aspect > 1.15 ? spot(clamp(36.6 * aspect - 10, 43, 64), 62) : spot(39, 66)

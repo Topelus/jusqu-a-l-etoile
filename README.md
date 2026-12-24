@@ -15,9 +15,15 @@ Projet réalisé pour le Christmas Dev Challenge 2026.
 3. **Les guirlandes** : le pêcheur de Ganvié, dans sa pirogue, entre les cauris et les fanions vert, jaune et rouge. Les ampoules s'allument quand on passe dessus.
 4. **Clochettes et gankogui** : le musicien. On joue « Vive le vent » en suivant la clochette qui brille. Des récades, les cannes-sceptres des rois du Danxomè, pendent aux branches, et un masque Guèlèdè veille.
 5. **La cime** : l'Amazone, au clair de lune. Des lucioles s'envolent quand on frôle les branches.
-6. **L'étoile** : la main du visiteur. La caméra recule : les villageois sont venus avec leurs lampes, un zémidjan passe, et le pays entoure le sapin. En tournant, on découvre l'Amazone, Bio Guéra, la place de l'Étoile Rouge, les palais royaux d'Abomey, Ganvié et les tata somba. On touche un monument, il dit son nom.
+6. **L'étoile** : la main du visiteur. La caméra recule : les villageois sont venus avec leurs lampes, un zémidjan passe, et le pays entoure le sapin. En tournant, on découvre l'Amazone, Bio Guéra, la place de l'Étoile Rouge, les palais royaux d'Abomey, Ganvié et les tata somba. On touche un monument pour s'y rendre ou lire son histoire.
 
 Un message de Noël attend à chaque niveau. Les interactions sont facultatives : les mains se posent toutes seules au passage.
+
+## Le matin de Noël
+
+Au pied du sapin attendent **six cadeaux**. Cinq viennent des personnages de la montée : une camionnette en boîtes de conserve, une tenture cousue, une pirogue, un balafon qui joue, une récade. Le sixième s'ouvre en dernier et contient le vœu du visiteur, ou un vœu pour lui s'il n'en a pas écrit. Le dernier cadeau fait **lever le jour**. On peut ensuite revenir à la nuit.
+
+« Voir le sapin d'ailleurs » emmène en haut de l'Étoile Rouge, près de l'Amazone, aux palais d'Abomey, dans une pirogue de Ganvié ou à bord d'un zémidjan qui fait le tour du sapin. On regarde librement autour de soi, et chaque lieu est présenté en deux phrases.
 
 **Ton vœu** : on peut glisser son prénom et un vœu dans la jarre. Elle les porte jusqu'en haut, puis ils s'écrivent en étoiles dans le ciel. Rien n'est envoyé ni enregistré. « Garder une photo » en fait une image à partager.
 
